@@ -14,12 +14,9 @@
 // badge is never accepted outside KNOWN_GAPS.
 import { describe, it, expect } from 'vitest';
 import { scoreAll, type Row } from './score';
+import { runSage } from './pipeline';
 
 const KNOWN_GAPS: Record<string, { interpretation?: string; solving?: string }> = {
-  'PLAIN-1': {
-    interpretation: 'BUG: the standalone-resistor pattern (problem-parser.ts extractComponents, "Extract standalone" block) reads every "3 kΩ" occurrence as a new resistor, so restating a value in the question adds a phantom R3 in series.',
-    solving: 'BUG (consequence of the parser bug): if the student confirms the 3-resistor draft, the card shows 3.75 V as Verified; the textbook answer is 6 V.',
-  },
   'PLAIN-5': { interpretation: 'GAP: "5 V is applied across" is not recognised as a source (needs "Vs =", "source", "supply" or "battery"). Honestly withheld.' },
   'PLAIN-6': { interpretation: 'GAP: "the supply is 9 V" and "starts uncharged" are not read; the source and v(0) = 0 are missing. Honestly withheld.' },
   'PLAIN-7': { interpretation: 'GAP: "inductor of 100 mH", "a 10 V DC source" and "initially no current" are not read. Honestly withheld.' },
@@ -85,12 +82,36 @@ describe('benchmark summary', () => {
     console.log('ET310-sourced', et310);
     // Baseline recorded at the commit that added this file. Raise it when gaps close.
     const n = (s: string) => Number(s.split('%')[0]);
-    expect(n(original.interpretation)).toBeGreaterThanOrEqual(88.3);
-    expect(n(original.solvingOfAnswered)).toBeGreaterThanOrEqual(97.5);
+    expect(n(original.interpretation)).toBeGreaterThanOrEqual(90.7);
+    expect(n(original.solvingOfAnswered)).toBe(100);
     expect(n(et310.interpretation)).toBe(100);
     expect(n(et310.solvingOfAnswered)).toBe(100);
-    expect(original.verifiedWrong).toEqual(['PLAIN-1']);
+    expect(original.verifiedWrong).toEqual([]);
     expect(et310.verifiedWrong).toEqual([]);
     expect(byId.size).toBeGreaterThanOrEqual(56);
+  });
+});
+
+describe('values restated in the question refer to existing resistors', () => {
+  const nodeAnswers = (text: string) => runSage(text);
+  it('12 V with 1 kΩ and 3 kΩ in series: voltage across the 3 kΩ resistor = 9 V', () => {
+    const run = nodeAnswers('A 12 V source is in series with a 1 kΩ resistor and a 3 kΩ resistor. What is the voltage across the 3 kΩ resistor?');
+    expect(run.parsed.components.filter(c => c.type === 'resistor').map(c => c.value)).toEqual([1000, 3000]);
+    expect(run.shown).toBe(true);
+    const vR2 = run.answers.find(a => a.question.target.type === 'node' && a.question.target.ref === 'n2')?.result?.numeric;
+    expect(Math.abs((vR2 as number) - 9)).toBeLessThan(1e-9); // node n2 sits across R2 (3 kΩ) to ground
+  });
+  it('9 V with two 1 kΩ resistors: "the 1 kΩ resistor" is withheld and asks which one', () => {
+    const run = nodeAnswers('A 9 V source is in series with a 1 kΩ resistor and another 1 kΩ resistor. What is the voltage across the 1 kΩ resistor?');
+    expect(run.parsed.components.filter(c => c.type === 'resistor')).toHaveLength(2);
+    expect(run.shown).toBe(false);
+    expect(run.parsed.blockingReasons?.join(' ')).toMatch(/Name the resistor/);
+  });
+  it('20 V with 4 kΩ and 6 kΩ in series: current = 2 mA', () => {
+    const run = nodeAnswers('A 20 V source is in series with a 4 kΩ resistor and a 6 kΩ resistor. What is the current?');
+    expect(run.shown).toBe(true);
+    const currents = run.answers.filter(a => a.question.target.type === 'component').map(a => a.result?.numeric);
+    expect(currents.length).toBeGreaterThan(0);
+    for (const v of currents) expect(Math.abs(Math.abs(v as number) - 0.002)).toBeLessThan(1e-12);
   });
 });

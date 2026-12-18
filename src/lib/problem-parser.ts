@@ -49,7 +49,7 @@ function parseValueWithUnit(valStr: string, unitStr: string): number {
 }
 
 // Extract all resistors, sources, caps, inductors from text
-function extractComponents(text: string): ParsedComponent[] {
+function extractComponents(text: string, blocking: string[] = []): ParsedComponent[] {
   const components: ParsedComponent[] = [];
   const lowerText = text.toLowerCase();
 
@@ -110,6 +110,16 @@ function extractComponents(text: string): ParsedComponent[] {
     while ((match = standalone.exec(normText)) !== null) {
       const rIdx = components.filter(c => c.type === 'resistor').length + 1;
       const value = parseValueWithUnit(match[1], match[2] || '');
+      // A value restated in the question ("across the 3 kΩ resistor") refers to an
+      // existing resistor with that value, never a new one. Several matches: do not guess.
+      if (/\b(?:across|through|in|of|on|by|to)\s+the\s*$/i.test(normText.slice(0, match.index))) {
+        const same = components.filter(c => c.type === 'resistor' && Math.abs(c.value - value) <= 1e-12 * Math.max(1, Math.abs(value)));
+        if (same.length === 1) continue;
+        if (same.length > 1) {
+          blocking.push(`"${match[0].trim()}" matches ${same.map(c => c.label).join(' and ')}. Name the resistor the question refers to (for example R1 or R2).`);
+          continue;
+        }
+      }
       if (value >= 0) components.push({ type: 'resistor', label: `R${rIdx}`, value });
     }
   }
@@ -331,7 +341,7 @@ export function parseProblem(text: string): ParsedProblem {
     }
     catch { blockingReasons.push(`${match[1]} has an invalid or dimensionally inconsistent assignment. Re-enter its value with units.`); }
   }
-  const components = extractComponents(text);
+  const components = extractComponents(text, blockingReasons);
   const method = detectMethod(text, components);
   const topology = detectTopology(text);
   const frequency = extractFrequency(text);
