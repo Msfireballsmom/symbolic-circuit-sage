@@ -1,4 +1,5 @@
 # Focused product blocker pass
+- [x] Add installable PWA/TWA assets and a production-only offline shell; verify assets, tests, offline reload, and production compilation without publishing.
 - [x] Apply the PLAIN-1 repeated-value parser fix on main; ambiguous duplicate resistor references are withheld.
 - [x] Add launch contact/privacy/terms pages and shared footer; audit browser input handling.
 - [x] Remove refused Snap & Solve examples; preserve historical numeric regression fixtures.

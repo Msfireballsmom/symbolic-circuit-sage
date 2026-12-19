@@ -2,6 +2,7 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { componentTagger } from "lovable-tagger";
+import { VitePWA } from "vite-plugin-pwa";
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
@@ -12,7 +13,56 @@ export default defineConfig(({ mode }) => ({
       overlay: false,
     },
   },
-  plugins: [react(), mode === "development" && componentTagger()].filter(Boolean),
+  plugins: [
+    react(),
+    VitePWA({
+      registerType: "autoUpdate",
+      injectRegister: null,
+      manifest: false,
+      filename: "sw.js",
+      devOptions: { enabled: false },
+      workbox: {
+        globPatterns: ["**/*.{js,css,html}"],
+        navigateFallback: "/index.html",
+        navigateFallbackDenylist: [/^\/~oauth(?:\/|$)/],
+        cleanupOutdatedCaches: true,
+        skipWaiting: true,
+        clientsClaim: true,
+        runtimeCaching: [
+          {
+            urlPattern: ({ request, sameOrigin, url }) =>
+              sameOrigin &&
+              url.pathname.startsWith("/assets/") &&
+              /\/[^/]+-[A-Za-z0-9_-]{8,}\.[^/]+$/.test(url.pathname) &&
+              request.method === "GET",
+            handler: "CacheFirst",
+            options: {
+              cacheName: "circuit-sage-hashed-assets",
+              cacheableResponse: { statuses: [0, 200] },
+              expiration: {
+                maxEntries: 64,
+                maxAgeSeconds: 60 * 60 * 24 * 365,
+              },
+            },
+          },
+          {
+            urlPattern: ({ request, sameOrigin }) =>
+              sameOrigin &&
+              request.method === "GET" &&
+              ["script", "style", "worker", "image", "font", "manifest"].includes(
+                request.destination,
+              ),
+            handler: "NetworkFirst",
+            options: {
+              cacheName: "circuit-sage-static",
+              cacheableResponse: { statuses: [200] },
+            },
+          },
+        ],
+      },
+    }),
+    mode === "development" && componentTagger(),
+  ].filter(Boolean),
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),

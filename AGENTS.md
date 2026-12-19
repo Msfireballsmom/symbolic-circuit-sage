@@ -14,6 +14,7 @@
 - Confirmed network equivalents require an explicit output node; transient targets follow the storage element, and power requests return watts rather than branch current.
 - Public information and not-found pages share PublicPage and SiteFooter; centralize the support address in site-config so navigation and contact availability stay consistent.
 - The listed Snap & Solve examples must pass the confirmed pipeline and render a certified answer; retain removed examples as historical regression fixtures to preserve numeric and refusal coverage.
+- PWA offline support uses vite-plugin-pwa generateSW and one guarded registrar; development, embedded or hosted previews, and ?sw=off unregister /sw.js, navigations use network-first, and OAuth/API calls stay outside app-shell caching.
 
 ## Server-managed columns
 - subscription_tier and stripe_customer_id on public.profiles are server-managed — clients hold no grant on these columns and a BEFORE UPDATE trigger rejects client changes; set them only from a service-role path (the Stripe webhook once billing is live).
