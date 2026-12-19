@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useAuth } from "@/hooks/useAuth";
+import { useAuth, TEST_MODE_ENABLED } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Zap, FlaskConical, Crown, User, Mail, Lock, ArrowRight, Eye, EyeOff } from "lucide-react";
@@ -113,7 +113,8 @@ const AuthPage = () => {
           </div>
         </div>
 
-        {/* Test Mode Section */}
+        {/* Test Mode Section (development builds only) */}
+        {TEST_MODE_ENABLED && (
         <div className="p-4 rounded-xl bg-card/50 border border-dashed border-border space-y-3">
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             <FlaskConical className="w-3.5 h-3.5" />
@@ -144,6 +145,7 @@ const AuthPage = () => {
             </Button>
           </div>
         </div>
+        )}
 
         <p className="text-[10px] text-muted-foreground text-center">
           By signing up you agree to our Terms of Service

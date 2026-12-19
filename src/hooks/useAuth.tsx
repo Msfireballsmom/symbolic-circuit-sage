@@ -38,6 +38,10 @@ interface AuthContextType {
   exitTestMode: () => void;
 }
 
+/** Test personas unlock Pro on the device only. Keep them out of published builds. */
+export const TEST_MODE_ENABLED =
+  import.meta.env.DEV || import.meta.env.VITE_ENABLE_TEST_MODE === "true";
+
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 const TEST_PRO_PROFILE: Profile = {
@@ -198,6 +202,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const enterTestMode = (tier: "free" | "pro") => {
+    if (!TEST_MODE_ENABLED) return;
     setIsTestMode(true);
     setTestTier(tier);
     setProfile(tier === "pro" ? TEST_PRO_PROFILE : TEST_FREE_PROFILE);
