@@ -18,6 +18,7 @@ import QuickSolverTab from "@/components/QuickSolverTab";
 import CheckHomeworkTab from "@/components/CheckHomeworkTab";
 import ET310Coverage from '@/components/ET310Coverage';
 import ErrorBoundary from "@/components/ErrorBoundary";
+import type { SavedProblem, SavedDCComponent } from "@/lib/saved-problems";
 
 /** Each tab gets its own boundary and a reset key, so one broken panel cannot blank the app. */
 const Tab = ({ label, children }: { label: string; children: React.ReactNode }) => (
@@ -28,6 +29,19 @@ const Tab = ({ label, children }: { label: string; children: React.ReactNode }) 
 
 const Index = () => {
   const [activeTab, setActiveTab] = useState("dc");
+  // A saved item opened from the Saved tab; the target tab mounts with it.
+  const [dcLoad, setDcLoad] = useState<SavedDCComponent[] | undefined>();
+  const [textLoad, setTextLoad] = useState<string | undefined>();
+
+  const openSaved = (problem: SavedProblem) => {
+    if (problem.kind === 'dc' && problem.dcComponents) {
+      setDcLoad(problem.dcComponents);
+      setActiveTab('dc');
+    } else if (problem.kind === 'text' && problem.problemText) {
+      setTextLoad(problem.problemText);
+      setActiveTab('sage');
+    }
+  };
 
   // Payments are not live yet: no tab shows a lock until Stripe launches.
   const isLocked = (_tabId: string) => false;
@@ -59,65 +73,65 @@ const Index = () => {
       {/* Solver Tabs */}
       <main className="container px-4 py-8">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="bg-card border border-border h-auto p-1 flex-wrap">
+          <TabsList aria-label="Solvers" className="bg-card border border-border h-auto p-1 flex-wrap justify-start">
             {import.meta.env.DEV && <TabsTrigger value="coverage" className="text-xs">ET310 Coverage</TabsTrigger>}
-            <TabsTrigger value="dc" className="gap-2 text-xs sm:text-sm data-[state=active]:bg-primary/10 data-[state=active]:text-primary">
+            <TabsTrigger value="dc" className="gap-2 min-h-10 text-xs sm:text-sm data-[state=active]:bg-primary/10 data-[state=active]:text-primary">
               <Zap className="w-4 h-4" />
               <span className="hidden sm:inline">DC</span> Nodal
               {isLocked("dc") && <Crown className="w-3 h-3 text-primary/50" />}
             </TabsTrigger>
-            <TabsTrigger value="mesh" className="gap-2 text-xs sm:text-sm data-[state=active]:bg-primary/10 data-[state=active]:text-primary">
+            <TabsTrigger value="mesh" className="gap-2 min-h-10 text-xs sm:text-sm data-[state=active]:bg-primary/10 data-[state=active]:text-primary">
               <GitBranch className="w-4 h-4" />
               Mesh
             </TabsTrigger>
-            <TabsTrigger value="ac" className="gap-2 text-xs sm:text-sm data-[state=active]:bg-primary/10 data-[state=active]:text-primary">
+            <TabsTrigger value="ac" className="gap-2 min-h-10 text-xs sm:text-sm data-[state=active]:bg-primary/10 data-[state=active]:text-primary">
               <Waves className="w-4 h-4" />
               <span className="hidden sm:inline">AC</span> Phasor
             </TabsTrigger>
-            <TabsTrigger value="transient" className="gap-2 text-xs sm:text-sm data-[state=active]:bg-primary/10 data-[state=active]:text-primary">
+            <TabsTrigger value="transient" className="gap-2 min-h-10 text-xs sm:text-sm data-[state=active]:bg-primary/10 data-[state=active]:text-primary">
               <Timer className="w-4 h-4" />
               <span className="hidden sm:inline">1st-Order</span> Transient
               {isLocked("transient") && <Crown className="w-3 h-3 text-primary/50" />}
             </TabsTrigger>
-            <TabsTrigger value="rlc" className="gap-2 text-xs sm:text-sm data-[state=active]:bg-primary/10 data-[state=active]:text-primary">
+            <TabsTrigger value="rlc" className="gap-2 min-h-10 text-xs sm:text-sm data-[state=active]:bg-primary/10 data-[state=active]:text-primary">
               <Activity className="w-4 h-4" />
               <span className="hidden sm:inline">2nd-Order</span> RLC
               {isLocked("rlc") && <Crown className="w-3 h-3 text-primary/50" />}
             </TabsTrigger>
-            <TabsTrigger value="bode" className="gap-2 text-xs sm:text-sm data-[state=active]:bg-primary/10 data-[state=active]:text-primary">
+            <TabsTrigger value="bode" className="gap-2 min-h-10 text-xs sm:text-sm data-[state=active]:bg-primary/10 data-[state=active]:text-primary">
               <BarChart3 className="w-4 h-4" />
               Bode
             </TabsTrigger>
-            <TabsTrigger value="laplace" className="gap-2 text-xs sm:text-sm data-[state=active]:bg-primary/10 data-[state=active]:text-primary">
+            <TabsTrigger value="laplace" className="gap-2 min-h-10 text-xs sm:text-sm data-[state=active]:bg-primary/10 data-[state=active]:text-primary">
               <Sigma className="w-4 h-4" />
               Laplace
             </TabsTrigger>
-            <TabsTrigger value="quick" className="gap-2 text-xs sm:text-sm data-[state=active]:bg-primary/10 data-[state=active]:text-primary">
+            <TabsTrigger value="quick" className="gap-2 min-h-10 text-xs sm:text-sm data-[state=active]:bg-primary/10 data-[state=active]:text-primary">
               <Calculator className="w-4 h-4" />
               Quick
             </TabsTrigger>
-            <TabsTrigger value="homework" className="gap-2 text-xs sm:text-sm data-[state=active]:bg-primary/10 data-[state=active]:text-primary">
+            <TabsTrigger value="homework" className="gap-2 min-h-10 text-xs sm:text-sm data-[state=active]:bg-primary/10 data-[state=active]:text-primary">
               <BookCheck className="w-4 h-4" />
               Homework
             </TabsTrigger>
-            <TabsTrigger value="sage" className="gap-2 text-xs sm:text-sm data-[state=active]:bg-accent/10 data-[state=active]:text-accent">
+            <TabsTrigger value="sage" className="gap-2 min-h-10 text-xs sm:text-sm data-[state=active]:bg-accent/10 data-[state=active]:text-accent">
               <Camera className="w-4 h-4" />
               Snap & Solve
               {isLocked("sage") && <Crown className="w-3 h-3 text-primary/50" />}
             </TabsTrigger>
-            <TabsTrigger value="saved" className="gap-2 text-xs sm:text-sm data-[state=active]:bg-primary/10 data-[state=active]:text-primary">
+            <TabsTrigger value="saved" className="gap-2 min-h-10 text-xs sm:text-sm data-[state=active]:bg-primary/10 data-[state=active]:text-primary">
               <Bookmark className="w-4 h-4" />
               Saved
               {isLocked("saved") && <Crown className="w-3 h-3 text-primary/50" />}
             </TabsTrigger>
-            <TabsTrigger value="reference" className="gap-2 text-xs sm:text-sm data-[state=active]:bg-primary/10 data-[state=active]:text-primary">
+            <TabsTrigger value="reference" className="gap-2 min-h-10 text-xs sm:text-sm data-[state=active]:bg-primary/10 data-[state=active]:text-primary">
               <BookOpen className="w-4 h-4" />
               Reference
             </TabsTrigger>
           </TabsList>
 
           {import.meta.env.DEV && <TabsContent value="coverage"><Tab label="ET310 Coverage"><ET310Coverage /></Tab></TabsContent>}
-          <TabsContent value="dc"><Tab label="DC Nodal"><TierGate tabId="dc"><DCAnalysisTab /></TierGate></Tab></TabsContent>
+          <TabsContent value="dc"><Tab label="DC Nodal"><TierGate tabId="dc"><DCAnalysisTab initialComponents={dcLoad} /></TierGate></Tab></TabsContent>
           <TabsContent value="mesh"><Tab label="Mesh"><TierGate tabId="mesh"><MeshAnalysisTab /></TierGate></Tab></TabsContent>
           <TabsContent value="ac"><Tab label="AC Phasor"><TierGate tabId="ac"><ACPhasorTab /></TierGate></Tab></TabsContent>
           <TabsContent value="transient"><Tab label="1st-Order Transient"><TierGate tabId="transient"><TransientTab /></TierGate></Tab></TabsContent>
@@ -126,8 +140,8 @@ const Index = () => {
           <TabsContent value="laplace"><Tab label="Laplace"><TierGate tabId="laplace"><LaplaceTab /></TierGate></Tab></TabsContent>
           <TabsContent value="quick"><Tab label="Quick"><TierGate tabId="quick"><QuickSolverTab /></TierGate></Tab></TabsContent>
           <TabsContent value="homework"><Tab label="Homework"><TierGate tabId="homework"><CheckHomeworkTab /></TierGate></Tab></TabsContent>
-          <TabsContent value="sage"><Tab label="Snap & Solve"><TierGate tabId="sage"><CircuitSagePanel onNavigateToTab={setActiveTab} /></TierGate></Tab></TabsContent>
-          <TabsContent value="saved"><Tab label="Saved"><TierGate tabId="saved"><SavedProblemsTab /></TierGate></Tab></TabsContent>
+          <TabsContent value="sage"><Tab label="Snap & Solve"><TierGate tabId="sage"><CircuitSagePanel onNavigateToTab={setActiveTab} initialText={textLoad} /></TierGate></Tab></TabsContent>
+          <TabsContent value="saved"><Tab label="Saved"><TierGate tabId="saved"><SavedProblemsTab onOpen={openSaved} /></TierGate></Tab></TabsContent>
           <TabsContent value="reference">
             <Tab label="Reference">
             <div className="p-6 rounded-lg bg-card border border-border space-y-6">

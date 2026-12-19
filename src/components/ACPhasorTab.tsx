@@ -88,27 +88,27 @@ const ACPhasorTab = () => {
           {error && <p role="alert" className="text-destructive">{error}</p>}
           <div>
             <Label className="text-xs text-muted-foreground">V_peak (V)</Label>
-            <Input type="number" value={input.Vm} onChange={e => update('Vm', e.target.value)} className="h-8 text-xs font-mono" />
+            <Input aria-label="V_peak (V)" type="number" value={input.Vm} onChange={e => update('Vm', e.target.value)} className="h-8 text-xs font-mono" />
           </div>
           <div>
             <Label className="text-xs text-muted-foreground">Phase (°)</Label>
-            <Input type="number" value={input.phase} onChange={e => update('phase', e.target.value)} className="h-8 text-xs font-mono" />
+            <Input aria-label="Phase (°)" type="number" value={input.phase} onChange={e => update('phase', e.target.value)} className="h-8 text-xs font-mono" />
           </div>
           <div>
             <Label className="text-xs text-muted-foreground">Frequency (Hz)</Label>
-            <Input type="number" value={input.frequency} onChange={e => update('frequency', e.target.value)} className="h-8 text-xs font-mono" />
+            <Input aria-label="Frequency (Hz)" type="number" value={input.frequency} onChange={e => update('frequency', e.target.value)} className="h-8 text-xs font-mono" />
           </div>
           <div>
             <Label className="text-xs text-muted-foreground">R (Ω)</Label>
-            <Input type="number" value={input.R} onChange={e => update('R', e.target.value)} className="h-8 text-xs font-mono" />
+            <Input aria-label="R (Ω)" type="number" value={input.R} onChange={e => update('R', e.target.value)} className="h-8 text-xs font-mono" />
           </div>
           <div>
             <Label className="text-xs text-muted-foreground">L (H)</Label>
-            <Input type="number" value={input.L} onChange={e => update('L', e.target.value)} className="h-8 text-xs font-mono" step="any" />
+            <Input aria-label="L (H)" type="number" value={input.L} onChange={e => update('L', e.target.value)} className="h-8 text-xs font-mono" step="any" />
           </div>
           <div>
             <Label className="text-xs text-muted-foreground">C (F)</Label>
-            <Input type="number" value={input.C} onChange={e => update('C', e.target.value)} className="h-8 text-xs font-mono" step="any" />
+            <Input aria-label="C (F)" type="number" value={input.C} onChange={e => update('C', e.target.value)} className="h-8 text-xs font-mono" step="any" />
           </div>
         </div>
 

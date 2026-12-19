@@ -8,18 +8,27 @@ import StepDisplay from "./StepDisplay";
 import MatrixDisplay from "./MatrixDisplay";
 import { NodeVoltageGraph } from "./ResultGraph";
 import NetlistSketch from "./NetlistSketch";
-import { Plus, Trash2, Play, Zap } from "lucide-react";
+import { Plus, Trash2, Play, Zap, Bookmark } from "lucide-react";
+import { formatQuantity } from "@/lib/quantity";
+import { addSaved, describeDCComponents, SAVED_TITLE_MAX, type SavedDCComponent } from "@/lib/saved-problems";
+import { useToast } from "@/components/ui/use-toast";
 
 type EditableComponent = DCComponent & { id: string };
 let nextRowId = 1;
 const withRowId = (c: Omit<DCComponent, 'id'>): EditableComponent => ({ ...c, id: `row-${nextRowId++}` });
 
-const DCAnalysisTab = () => {
-  const [components, setComponents] = useState<EditableComponent[]>([
-    withRowId({ type: 'voltage_source', value: 12, nodeA: 1, nodeB: 0 }),
-    withRowId({ type: 'resistor', value: 1000, nodeA: 1, nodeB: 2 }),
-    withRowId({ type: 'resistor', value: 2000, nodeA: 2, nodeB: 0 }),
-  ]);
+const DEFAULT_CIRCUIT: SavedDCComponent[] = [
+  { type: 'voltage_source', value: 12, nodeA: 1, nodeB: 0 },
+  { type: 'resistor', value: 1000, nodeA: 1, nodeB: 2 },
+  { type: 'resistor', value: 2000, nodeA: 2, nodeB: 0 },
+];
+
+const TYPE_NAME = { resistor: 'R', voltage_source: 'V', current_source: 'I' } as const;
+
+const DCAnalysisTab = ({ initialComponents }: { initialComponents?: SavedDCComponent[] }) => {
+  const { toast } = useToast();
+  const [components, setComponents] = useState<EditableComponent[]>(() => (initialComponents?.length ? initialComponents : DEFAULT_CIRCUIT).map(withRowId));
+  const [saveName, setSaveName] = useState('');
   const [result, setResult] = useState<DCResult | null>(null);
   const [error, setError] = useState('');
 
@@ -40,6 +49,22 @@ const DCAnalysisTab = () => {
       if (field === 'type') return { ...c, type: val as DCComponent['type'] };
       return { ...c, [field]: String(val).trim() ? Number(val) : NaN };
     }));
+  };
+
+  const saveCircuit = () => {
+    const outcome = addSaved({
+      title: saveName.trim() || `DC circuit, ${components.length} components`,
+      description: '',
+      category: 'DC',
+      kind: 'dc',
+      dcComponents: components.map(({ type, value, nodeA, nodeB }) => ({ type, value, nodeA, nodeB })),
+    });
+    if (outcome.ok === false) {
+      toast({ title: 'Circuit not saved', description: outcome.reason, variant: 'destructive' });
+      return;
+    }
+    setSaveName('');
+    toast({ title: 'Circuit saved', description: `“${outcome.saved.title}” is in the Saved tab on this browser.` });
   };
 
   const solve = () => {
@@ -67,12 +92,12 @@ const DCAnalysisTab = () => {
         </div>
 
         <div className="space-y-3">
-          {components.map((comp) => (
-            <div key={comp.id} className="flex flex-wrap items-end gap-2 p-3 rounded-md bg-muted/50 border border-border">
+          {components.map((comp, index) => { const name = `${TYPE_NAME[comp.type]}${index + 1}`; return (
+            <div key={comp.id} role="group" aria-label={`Component ${name}`} className="flex flex-wrap items-end gap-2 p-3 rounded-md bg-muted/50 border border-border">
               <div className="w-36">
                 <Label className="text-xs text-muted-foreground">Type</Label>
                 <Select value={comp.type} onValueChange={(v) => updateComponent(comp.id, 'type', v)}>
-                  <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                  <SelectTrigger aria-label={`${name} type`} className="h-10 sm:h-8 text-xs"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="resistor">Resistor (Ω)</SelectItem>
                     <SelectItem value="voltage_source">V Source (V)</SelectItem>
@@ -82,21 +107,21 @@ const DCAnalysisTab = () => {
               </div>
               <div className="w-24">
                 <Label className="text-xs text-muted-foreground">Value</Label>
-                <Input type="number" value={Number.isFinite(comp.value) ? comp.value : ''} onChange={e => updateComponent(comp.id, 'value', e.target.value)} className="h-8 text-xs font-mono" />
+                <Input aria-label={`${name} value`} inputMode="decimal" step="any" type="number" value={Number.isFinite(comp.value) ? comp.value : ''} onChange={e => updateComponent(comp.id, 'value', e.target.value)} className="h-10 sm:h-8 text-xs font-mono" />
               </div>
               <div className="w-16">
                 <Label className="text-xs text-muted-foreground">Node+</Label>
-                <Input type="number" min={0} value={Number.isFinite(comp.nodeA) ? comp.nodeA : ''} onChange={e => updateComponent(comp.id, 'nodeA', e.target.value)} className="h-8 text-xs font-mono" />
+                <Input aria-label={`${name} positive node`} inputMode="numeric" type="number" min={0} value={Number.isFinite(comp.nodeA) ? comp.nodeA : ''} onChange={e => updateComponent(comp.id, 'nodeA', e.target.value)} className="h-10 sm:h-8 text-xs font-mono" />
               </div>
               <div className="w-16">
                 <Label className="text-xs text-muted-foreground">Node−</Label>
-                <Input type="number" min={0} value={Number.isFinite(comp.nodeB) ? comp.nodeB : ''} onChange={e => updateComponent(comp.id, 'nodeB', e.target.value)} className="h-8 text-xs font-mono" />
+                <Input aria-label={`${name} negative node`} inputMode="numeric" type="number" min={0} value={Number.isFinite(comp.nodeB) ? comp.nodeB : ''} onChange={e => updateComponent(comp.id, 'nodeB', e.target.value)} className="h-10 sm:h-8 text-xs font-mono" />
               </div>
-              <Button variant="ghost" size="sm" onClick={() => removeComponent(comp.id)} className="h-8 w-8 p-0 text-destructive/70 hover:text-destructive">
+              <Button variant="ghost" size="sm" aria-label={`Remove ${name}`} onClick={() => removeComponent(comp.id)} className="h-10 w-10 sm:h-8 sm:w-8 p-0 text-destructive/80 hover:text-destructive">
                 <Trash2 className="w-3.5 h-3.5" />
               </Button>
             </div>
-          ))}
+          ); })}
         </div>
 
         <NetlistSketch
@@ -104,13 +129,28 @@ const DCAnalysisTab = () => {
           caption="Nodes you entered. Node 0 is ground. This drawing is the netlist, not a separate solver."
         />
 
-        <Button onClick={solve} className="mt-4 gap-2 w-full sm:w-auto">
-          <Play className="w-4 h-4" /> Solve Circuit
-        </Button>
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <Button onClick={solve} className="gap-2 w-full sm:w-auto">
+            <Play className="w-4 h-4" /> Solve Circuit
+          </Button>
+          <div className="flex flex-1 min-w-[240px] items-center gap-2 sm:justify-end">
+            <Input
+              aria-label="Name for the saved circuit"
+              placeholder="Name (optional)"
+              value={saveName}
+              maxLength={SAVED_TITLE_MAX}
+              onChange={e => setSaveName(e.target.value)}
+              className="h-10 text-xs sm:max-w-[220px]"
+            />
+            <Button onClick={saveCircuit} variant="outline" className="gap-2 text-xs shrink-0">
+              <Bookmark className="w-4 h-4" /> Save circuit
+            </Button>
+          </div>
+        </div>
       </div>
 
       {error && (
-        <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/30 text-destructive text-sm font-mono">
+        <div role="alert" className="p-3 rounded-lg bg-destructive/10 border border-destructive/30 text-destructive text-sm font-mono">
           Error: {error}
         </div>
       )}
@@ -123,7 +163,7 @@ const DCAnalysisTab = () => {
               {result.nodeVoltages.map(nv => (
                 <div key={nv.node} className="px-4 py-2 rounded-md bg-primary/10 border border-primary/30">
                   <span className="text-xs text-muted-foreground">V{nv.node}</span>
-                  <p className="text-lg font-mono font-bold text-primary glow-text">{nv.voltage.toFixed(4)} V</p>
+                  <p className="text-lg font-mono font-bold text-primary glow-text">{formatQuantity(nv.voltage, 'V')}</p>
                 </div>
               ))}
             </div>
@@ -135,7 +175,7 @@ const DCAnalysisTab = () => {
                   {result.branchCurrents.map((bc, i) => (
                     <div key={i} className="px-4 py-2 rounded-md bg-muted/50 border border-border">
                       <span className="text-xs text-muted-foreground">I({bc.component})</span>
-                      <p className="text-base font-mono font-bold text-foreground">{bc.current.toFixed(6)} A</p>
+                      <p className="text-base font-mono font-bold text-foreground">{formatQuantity(bc.current, 'A')}</p>
                     </div>
                   ))}
                 </div>
@@ -180,7 +220,18 @@ const DCAnalysisTab = () => {
 
           {result.matrix.G.length > 0 && <MatrixDisplay G={result.matrix.G} I={result.matrix.I} labels={result.matrix.labels} />}
           <div className="p-4 rounded-lg bg-card border border-border">
-            <StepDisplay steps={result.steps} verification="verified" />
+            <StepDisplay
+              steps={result.steps}
+              verification="verified"
+              title="DC Nodal Analysis"
+              inputs={describeDCComponents(components.map(({ type, value, nodeA, nodeB }) => ({ type, value, nodeA, nodeB })))}
+              results={[
+                ...result.nodeVoltages.map(nv => ({ label: `V${nv.node}`, value: formatQuantity(nv.voltage, 'V') })),
+                ...result.branchCurrents.map(bc => ({ label: `I(${bc.component})`, value: formatQuantity(bc.current, 'A') })),
+                { label: 'Power delivered by sources', value: formatQuantity(result.powerBalance.delivered, 'W') },
+                { label: 'Power absorbed', value: formatQuantity(result.powerBalance.absorbed, 'W') },
+              ]}
+            />
           </div>
         </div>
       )}

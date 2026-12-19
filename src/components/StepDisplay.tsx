@@ -9,13 +9,22 @@ interface StepDisplayProps {
   title?: string;
   results?: { label: string; value: string }[];
   verification?: 'verified' | 'unverified';
+  /** Inputs the solve used, printed at the top of the exported report. */
+  inputs?: string[];
 }
 
-const StepDisplay = ({ steps, defaultExpanded = true, title, results, verification = 'unverified' }: StepDisplayProps) => {
+const StepDisplay = ({ steps, defaultExpanded = true, title, results, verification = 'unverified', inputs }: StepDisplayProps) => {
   const [expanded, setExpanded] = useState(defaultExpanded);
   const [copied, setCopied] = useState(false);
 
   const [copyError, setCopyError] = useState('');
+  const [exportNote, setExportNote] = useState('');
+  const handleExport = () => {
+    const outcome = exportSolutionAsPDF(title || 'Circuit Solution', steps, results, verification, inputs);
+    setExportNote(outcome === 'downloaded'
+      ? 'This browser blocked the print window, so the report was downloaded as a file instead. Open it and print or save it as a PDF.'
+      : '');
+  };
   const handleCopy = async () => {
     try {
       await navigator.clipboard.writeText(`${verification === 'verified' ? 'Verified' : 'Unverified'} — Circuit Sage\n${steps.join('\n')}`);
@@ -74,7 +83,7 @@ const StepDisplay = ({ steps, defaultExpanded = true, title, results, verificati
         ) : (
           <ChevronRight className="w-4 h-4 text-primary/40 mt-0.5 flex-shrink-0" />
         )}
-        <span className={`break-all ${
+        <span className={`break-words min-w-0 ${
           isSuccess ? 'text-success font-semibold' : 
           isWarning ? 'text-warning' : 
           isSectionTitle ? 'text-foreground font-semibold text-sm' :
@@ -90,6 +99,7 @@ const StepDisplay = ({ steps, defaultExpanded = true, title, results, verificati
     <div className="mt-4">
       <div className="flex items-center justify-between mb-2">
         <button
+          aria-expanded={expanded}
           onClick={() => setExpanded(!expanded)}
           className="flex items-center gap-1.5 text-sm font-semibold text-foreground hover:text-primary transition-colors"
         >
@@ -102,10 +112,11 @@ const StepDisplay = ({ steps, defaultExpanded = true, title, results, verificati
             variant="ghost"
             size="sm"
             className="h-7 px-2 text-xs gap-1 text-muted-foreground hover:text-foreground"
-            onClick={() => exportSolutionAsPDF(title || 'Circuit Solution', steps, results, verification)}
+            aria-label="Export report (print or save as PDF)"
+            onClick={handleExport}
           >
             <FileDown className="w-3 h-3" />
-            PDF
+            Report
           </Button>
           <Button
             variant="ghost"
@@ -126,6 +137,7 @@ const StepDisplay = ({ steps, defaultExpanded = true, title, results, verificati
           </div>
         </div>
       )}
+      {exportNote && <p role="status" className="text-xs text-muted-foreground mt-2">{exportNote}</p>}
       {copyError && <p role="alert" className="text-xs text-destructive">{copyError}</p>}
     </div>
   );

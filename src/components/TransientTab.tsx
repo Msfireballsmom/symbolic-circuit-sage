@@ -102,23 +102,23 @@ const TransientTab = () => {
           </div>
           <div>
             <Label className="text-xs text-muted-foreground">R (Ω)</Label>
-            <Input type="number" value={input.R} onChange={e => update('R', e.target.value)} className="h-8 text-xs font-mono" />
+            <Input aria-label="R (Ω)" type="number" value={input.R} onChange={e => update('R', e.target.value)} className="h-8 text-xs font-mono" />
           </div>
           <div>
             <Label className="text-xs text-muted-foreground">{input.type === 'RC' ? 'C (F)' : 'L (H)'}</Label>
-            <Input type="number" value={input.L_or_C} onChange={e => update('L_or_C', e.target.value)} className="h-8 text-xs font-mono" step="any" />
+            <Input aria-label={`${input.type === 'RC' ? 'C (F)' : 'L (H)'}`} type="number" value={input.L_or_C} onChange={e => update('L_or_C', e.target.value)} className="h-8 text-xs font-mono" step="any" />
           </div>
           <div>
             <Label className="text-xs text-muted-foreground">V_source (V)</Label>
-            <Input type="number" value={input.Vs} onChange={e => update('Vs', e.target.value)} className="h-8 text-xs font-mono" />
+            <Input aria-label="V_source (V)" type="number" value={input.Vs} onChange={e => update('Vs', e.target.value)} className="h-8 text-xs font-mono" />
           </div>
           <div>
             <Label className="text-xs text-muted-foreground">{input.type === 'RC' ? 'v(0⁺)' : 'i(0⁺)'}</Label>
-            <Input type="number" value={input.initialValue} onChange={e => update('initialValue', e.target.value)} className="h-8 text-xs font-mono" />
+            <Input aria-label={`${input.type === 'RC' ? 'v(0⁺)' : 'i(0⁺)'}`} type="number" value={input.initialValue} onChange={e => update('initialValue', e.target.value)} className="h-8 text-xs font-mono" />
           </div>
           <div>
             <Label className="text-xs text-muted-foreground">t_final (s)</Label>
-            <Input type="number" value={input.tFinal} onChange={e => update('tFinal', e.target.value)} className="h-8 text-xs font-mono" step="any" />
+            <Input aria-label="t_final (s)" type="number" value={input.tFinal} onChange={e => update('tFinal', e.target.value)} className="h-8 text-xs font-mono" step="any" />
           </div>
         </div>
 

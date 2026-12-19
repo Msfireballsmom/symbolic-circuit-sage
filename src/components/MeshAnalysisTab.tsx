@@ -91,7 +91,7 @@ const MeshAnalysisTab = () => {
             <div key={i} className="flex flex-wrap items-end gap-2 p-3 rounded-md bg-muted/50 border border-border">
               <div className="w-20">
                 <Label className="text-xs text-muted-foreground">Label</Label>
-                <Input
+                <Input aria-label="Label"
                   value={comp.label || ''}
                   onChange={e => updateComponent(i, 'label', e.target.value)}
                   className="h-8 text-xs font-mono"
@@ -109,7 +109,7 @@ const MeshAnalysisTab = () => {
               </div>
               <div className="w-24">
                 <Label className="text-xs text-muted-foreground">Value</Label>
-                <Input
+                <Input aria-label="Value"
                   type="number"
                   value={comp.value}
                   onChange={e => updateComponent(i, 'value', e.target.value)}
@@ -118,7 +118,7 @@ const MeshAnalysisTab = () => {
               </div>
               <div className="w-28">
                 <Label className="text-xs text-muted-foreground">Meshes (e.g. 1,2)</Label>
-                <Input
+                <Input aria-label="Meshes (e.g. 1,2)"
                   value={comp.meshes.join(',')}
                   onChange={e => updateComponent(i, 'meshes', parseMeshes(e.target.value))}
                   className="h-8 text-xs font-mono"

@@ -3,7 +3,7 @@ import { useState, useRef, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Upload, Play, AlertTriangle, CheckCircle, FileText, Trash2, Image, Loader2 } from "lucide-react";
+import { Upload, Play, AlertTriangle, CheckCircle, FileText, Trash2, Image, Loader2, Bookmark } from "lucide-react";
 import { parseProblem, formatParsedSummary, formatMethod, ParsedProblem } from "@/lib/problem-parser";
 import {
   solveOhmsLaw, solveSeriesParallel, solveVoltageDivider,
@@ -19,9 +19,13 @@ import VerifiedSolution from "./VerifiedSolution";
 import StepDisplay from "./StepDisplay";
 import MatrixDisplay from "./MatrixDisplay";
 import { WORKFLOW_AVAILABILITY } from '@/lib/workflow-availability';
+import { addSaved } from '@/lib/saved-problems';
+import { useToast } from '@/components/ui/use-toast';
 
 interface CircuitSagePanelProps {
   onNavigateToTab?: (tab: string) => void;
+  /** Problem text opened from the Saved tab. */
+  initialText?: string;
 }
 
 type SolverResult = {
@@ -47,8 +51,9 @@ export const EXAMPLE_PROBLEMS = [
   "Ohm's law. V = 24V, R = 4.7kΩ, find current and power",
 ];
 
-const CircuitSagePanel = ({ onNavigateToTab }: CircuitSagePanelProps) => {
-  const [problemText, setProblemText] = useState("");
+const CircuitSagePanel = ({ onNavigateToTab, initialText }: CircuitSagePanelProps) => {
+  const { toast } = useToast();
+  const [problemText, setProblemText] = useState(initialText ?? "");
   const [parsed, setParsed] = useState<ParsedProblem | null>(null);
   const [result, setResult] = useState<SolverResult | null>(null);
   const [error, setError] = useState("");
@@ -69,6 +74,22 @@ const CircuitSagePanel = ({ onNavigateToTab }: CircuitSagePanelProps) => {
     const p = parseProblem(problemText);
     setParsed(p);
     setParseSteps(formatParsedSummary(p));
+  };
+
+  const handleSaveProblem = () => {
+    const text = problemText.trim();
+    const outcome = addSaved({
+      title: text.replace(/\s+/g, ' ').slice(0, 60) || 'Problem',
+      description: '',
+      category: 'DC',
+      kind: 'text',
+      problemText: text,
+    });
+    if (outcome.ok === false) {
+      toast({ title: 'Problem not saved', description: outcome.reason, variant: 'destructive' });
+      return;
+    }
+    toast({ title: 'Problem saved', description: 'The text is in the Saved tab on this browser.' });
   };
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -218,15 +239,19 @@ const CircuitSagePanel = ({ onNavigateToTab }: CircuitSagePanelProps) => {
           )}
 
           <textarea
+            aria-label="Problem text"
             value={problemText}
             onChange={(e) => { setProblemText(e.target.value); setParsed(null); setConfirmed(null); setResult(null); }}
             placeholder={`Paste a circuit with values and node connections.\n\nExample:\nUse nodal analysis. 12V source between node 1 and ground, R1 = 1kΩ between node 1 and node 2, R2 = 2kΩ between node 2 and ground.\n\nMesh and AC phasors have their own tabs. Op-amps, diodes, and photos are refused here.`}
-            className="w-full h-36 rounded-md bg-muted/50 border border-border p-3 text-sm font-mono text-foreground placeholder:text-muted-foreground/50 resize-y focus:outline-none focus:ring-1 focus:ring-primary"
+            className="w-full h-36 rounded-md bg-muted/50 border border-border p-3 text-sm font-mono text-foreground placeholder:text-muted-foreground resize-y focus:outline-none focus:ring-1 focus:ring-primary"
           />
 
           <div className="flex flex-wrap gap-2">
             <Button onClick={handleParse} variant="outline" className="gap-2 text-xs" disabled={!problemText.trim()}>
               <Play className="w-3.5 h-3.5" /> Parse Text
+            </Button>
+            <Button onClick={handleSaveProblem} variant="outline" className="gap-2 text-xs" disabled={!problemText.trim()}>
+              <Bookmark className="w-3.5 h-3.5" /> Save problem
             </Button>
             <Button variant="outline" size="sm" className="gap-1 text-xs" disabled>
               <Image className="w-3.5 h-3.5" /> Upload Image — Coming Soon / Unverified
@@ -278,8 +303,8 @@ const CircuitSagePanel = ({ onNavigateToTab }: CircuitSagePanelProps) => {
           </CardHeader>
           <CardContent className="p-4 pt-2 space-y-3">
             {/* Editable component table */}
-            <div className="rounded-md border border-border overflow-hidden">
-              <table className="w-full text-xs">
+            <div className="rounded-md border border-border overflow-x-auto">
+              <table className="w-full min-w-[420px] text-xs">
                 <thead>
                   <tr className="bg-muted/50 border-b border-border">
                     <th className="text-left p-2 font-semibold text-muted-foreground">Component</th>
@@ -287,7 +312,7 @@ const CircuitSagePanel = ({ onNavigateToTab }: CircuitSagePanelProps) => {
                     <th className="text-left p-2 font-semibold text-muted-foreground">Value</th>
                     <th className="text-left p-2 font-semibold text-muted-foreground">Node A</th>
                     <th className="text-left p-2 font-semibold text-muted-foreground">Node B</th>
-                    <th className="p-2"></th>
+                    <th className="p-2"><span className="sr-only">Remove</span></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -298,6 +323,7 @@ const CircuitSagePanel = ({ onNavigateToTab }: CircuitSagePanelProps) => {
                       </select></td>
                       <td className="p-2">
                         <input
+                          aria-label={`Label of component ${i + 1}`}
                           className="w-full bg-transparent border-b border-border/50 focus:border-primary outline-none font-mono text-foreground px-0.5"
                           value={comp.label}
                           onChange={e => {
@@ -311,6 +337,8 @@ const CircuitSagePanel = ({ onNavigateToTab }: CircuitSagePanelProps) => {
                       <td className="p-2">
                         <input
                           type="number"
+                          aria-label={`Value of ${comp.label}`}
+                          step="any"
                           className="w-20 bg-transparent border-b border-border/50 focus:border-primary outline-none font-mono text-foreground px-0.5"
                           value={Number.isFinite(comp.value) ? comp.value : ""}
                           onChange={e => {
@@ -325,6 +353,7 @@ const CircuitSagePanel = ({ onNavigateToTab }: CircuitSagePanelProps) => {
                         <input
                           type="number"
                           className="w-12 bg-transparent border-b border-border/50 focus:border-primary outline-none font-mono text-foreground px-0.5"
+                          aria-label={`Node A of ${comp.label}`}
                           value={comp.nodeA ?? ""}
                           onChange={e => {
                             setConfirmed(null);
@@ -338,6 +367,7 @@ const CircuitSagePanel = ({ onNavigateToTab }: CircuitSagePanelProps) => {
                         <input
                           type="number"
                           className="w-12 bg-transparent border-b border-border/50 focus:border-primary outline-none font-mono text-foreground px-0.5"
+                          aria-label={`Node B of ${comp.label}`}
                           value={comp.nodeB ?? ""}
                           onChange={e => {
                             setConfirmed(null);
@@ -349,7 +379,8 @@ const CircuitSagePanel = ({ onNavigateToTab }: CircuitSagePanelProps) => {
                       </td>
                       <td className="p-2">
                         <button
-                          className="text-destructive/50 hover:text-destructive"
+                          aria-label={`Remove ${comp.label}`}
+                          className="p-2 text-destructive/80 hover:text-destructive"
                           onClick={() => {
                             setConfirmed(null);
                             const updated = { ...parsed, components: [...parsed.components] };
@@ -408,7 +439,7 @@ const CircuitSagePanel = ({ onNavigateToTab }: CircuitSagePanelProps) => {
 
       {/* Error */}
       {error && (
-        <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/30 text-destructive text-sm font-mono">
+        <div role="alert" className="p-3 rounded-lg bg-destructive/10 border border-destructive/30 text-destructive text-sm font-mono">
           Error: {error}
         </div>
       )}

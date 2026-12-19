@@ -1,0 +1,84 @@
+import { z } from 'zod';
+
+/** Browser-local saved items. One validated module so every reader and writer agrees on the shape. */
+export const SAVED_STORAGE_KEY = 'circuit-solver-saved-problems';
+export const SAVED_TITLE_MAX = 100;
+export const SAVED_TEXT_MAX = 4000;
+export const SAVED_LIMIT = 200;
+
+const dcComponentSchema = z.object({
+  type: z.enum(['resistor', 'voltage_source', 'current_source']),
+  value: z.number().finite(),
+  nodeA: z.number().int().min(0),
+  nodeB: z.number().int().min(0),
+});
+export type SavedDCComponent = z.infer<typeof dcComponentSchema>;
+
+const savedSchema = z.object({
+  id: z.string().min(1),
+  title: z.string().trim().min(1).max(SAVED_TITLE_MAX),
+  description: z.string().max(SAVED_TEXT_MAX),
+  category: z.string().max(40).default('DC'),
+  /** note = free text only; dc = a DC Nodal netlist; text = Snap & Solve problem text. */
+  kind: z.enum(['note', 'dc', 'text']).default('note'),
+  savedAt: z.string(),
+  dcComponents: z.array(dcComponentSchema).min(1).max(100).optional(),
+  problemText: z.string().min(1).max(SAVED_TEXT_MAX).optional(),
+}).refine(p => p.kind !== 'dc' || !!p.dcComponents, 'A saved DC circuit needs its components')
+  .refine(p => p.kind !== 'text' || !!p.problemText, 'A saved text problem needs its text');
+export type SavedProblem = z.infer<typeof savedSchema>;
+
+const UNIT = { resistor: 'Ω', voltage_source: 'V', current_source: 'A' } as const;
+const PREFIX = { resistor: 'R', voltage_source: 'V', current_source: 'I' } as const;
+
+/** One line per component, in the same naming the DC Nodal sketch uses. */
+export function describeDCComponents(components: SavedDCComponent[]): string[] {
+  return components.map((c, i) => `${PREFIX[c.type]}${i + 1} = ${c.value} ${UNIT[c.type]}, node ${c.nodeA} → node ${c.nodeB}`);
+}
+
+/** Entries that do not validate are dropped rather than repaired or guessed. */
+export function readSaved(): SavedProblem[] {
+  try {
+    const raw = localStorage.getItem(SAVED_STORAGE_KEY);
+    const data: unknown = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(data)) return [];
+    return data.flatMap(entry => {
+      if (entry && String((entry as { id?: unknown }).id).startsWith('default-')) return [];
+      const parsed = savedSchema.safeParse(entry);
+      return parsed.success ? [parsed.data] : [];
+    });
+  } catch {
+    return [];
+  }
+}
+
+/** Returns false when the browser refuses the write (full or blocked storage). */
+export function writeSaved(list: SavedProblem[]): boolean {
+  try {
+    localStorage.setItem(SAVED_STORAGE_KEY, JSON.stringify(list));
+    return true;
+  } catch (error) {
+    console.error('[Circuit Sage] saved problems could not be written:', error);
+    return false;
+  }
+}
+
+export type SaveOutcome = { ok: true; saved: SavedProblem } | { ok: false; reason: string };
+
+/** Validates and stores one new item at the top of the list. */
+export function addSaved(input: Omit<SavedProblem, 'id' | 'savedAt'>): SaveOutcome {
+  const candidate = { ...input, title: input.title.trim(), id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, savedAt: new Date().toISOString() };
+  const parsed = savedSchema.safeParse(candidate);
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    const field = issue.path[0];
+    if (field === 'title') return { ok: false, reason: `Give it a name of 1–${SAVED_TITLE_MAX} characters.` };
+    if (field === 'dcComponents') return { ok: false, reason: 'Every component needs a number for its value and whole-number nodes (0 or higher) before it can be saved.' };
+    if (field === 'description' || field === 'problemText') return { ok: false, reason: `Text must be 1–${SAVED_TEXT_MAX} characters.` };
+    return { ok: false, reason: issue.message };
+  }
+  const existing = readSaved();
+  if (existing.length >= SAVED_LIMIT) return { ok: false, reason: `This browser already holds ${SAVED_LIMIT} saved items. Delete one first.` };
+  if (!writeSaved([parsed.data, ...existing])) return { ok: false, reason: 'Browser storage is full or blocked, so nothing was saved. Free some space or leave private browsing and try again.' };
+  return { ok: true, saved: parsed.data };
+}

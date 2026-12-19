@@ -155,25 +155,25 @@ const BodePlotTab = () => {
           </div>
           <div>
             <Label className="text-xs text-muted-foreground">R (Ω)</Label>
-            <Input type="number" value={R} onChange={e => setR(e.target.value)} className="h-8 text-xs font-mono" />
+            <Input aria-label="R (Ω)" type="number" value={R} onChange={e => setR(e.target.value)} className="h-8 text-xs font-mono" />
           </div>
           <div>
             <Label className="text-xs text-muted-foreground">C (F)</Label>
-            <Input type="number" value={C} onChange={e => setC(e.target.value)} className="h-8 text-xs font-mono" step="any" />
+            <Input aria-label="C (F)" type="number" value={C} onChange={e => setC(e.target.value)} className="h-8 text-xs font-mono" step="any" />
           </div>
           {(filterType === 'rlc_bandpass' || filterType === 'rlc_series') && (
             <div>
               <Label className="text-xs text-muted-foreground">L (H)</Label>
-              <Input type="number" value={L} onChange={e => setL(e.target.value)} className="h-8 text-xs font-mono" step="any" />
+              <Input aria-label="L (H)" type="number" value={L} onChange={e => setL(e.target.value)} className="h-8 text-xs font-mono" step="any" />
             </div>
           )}
           <div>
             <Label className="text-xs text-muted-foreground">f_start (Hz)</Label>
-            <Input type="number" value={fStart} onChange={e => setFStart(e.target.value)} className="h-8 text-xs font-mono" />
+            <Input aria-label="f_start (Hz)" type="number" value={fStart} onChange={e => setFStart(e.target.value)} className="h-8 text-xs font-mono" />
           </div>
           <div>
             <Label className="text-xs text-muted-foreground">f_end (Hz)</Label>
-            <Input type="number" value={fEnd} onChange={e => setFEnd(e.target.value)} className="h-8 text-xs font-mono" />
+            <Input aria-label="f_end (Hz)" type="number" value={fEnd} onChange={e => setFEnd(e.target.value)} className="h-8 text-xs font-mono" />
           </div>
         </div>
 

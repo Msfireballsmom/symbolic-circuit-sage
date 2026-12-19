@@ -97,15 +97,15 @@ const QuickSolverTab = () => {
             <div className="grid grid-cols-3 gap-3">
               <div>
                 <Label className="text-xs text-muted-foreground">Voltage (V)</Label>
-                <Input type="text" inputMode="decimal" value={ohmV} onChange={e => setOhmV(e.target.value)} placeholder="?" className="h-8 text-xs font-mono" />
+                <Input aria-label="Voltage (V)" type="text" inputMode="decimal" value={ohmV} onChange={e => setOhmV(e.target.value)} placeholder="?" className="h-8 text-xs font-mono" />
               </div>
               <div>
                 <Label className="text-xs text-muted-foreground">Current (A)</Label>
-                <Input type="text" inputMode="decimal" value={ohmI} onChange={e => setOhmI(e.target.value)} placeholder="?" className="h-8 text-xs font-mono" />
+                <Input aria-label="Current (A)" type="text" inputMode="decimal" value={ohmI} onChange={e => setOhmI(e.target.value)} placeholder="?" className="h-8 text-xs font-mono" />
               </div>
               <div>
                 <Label className="text-xs text-muted-foreground">Resistance (Ω)</Label>
-                <Input type="text" inputMode="decimal" value={ohmR} onChange={e => setOhmR(e.target.value)} placeholder="?" className="h-8 text-xs font-mono" />
+                <Input aria-label="Resistance (Ω)" type="text" inputMode="decimal" value={ohmR} onChange={e => setOhmR(e.target.value)} placeholder="?" className="h-8 text-xs font-mono" />
               </div>
             </div>
           </div>
@@ -130,7 +130,7 @@ const QuickSolverTab = () => {
                 <div key={i} className="flex items-end gap-1">
                   <div>
                     <Label className="text-xs text-muted-foreground">R{i + 1} (Ω)</Label>
-                    <Input type="text" inputMode="decimal" value={r} onChange={e => { const n = [...resistors]; n[i] = e.target.value; setResistors(n); }} className="h-8 text-xs font-mono w-24" />
+                    <Input aria-label={`R${i + 1} (Ω)`} type="text" inputMode="decimal" value={r} onChange={e => { const n = [...resistors]; n[i] = e.target.value; setResistors(n); }} className="h-8 text-xs font-mono w-24" />
                   </div>
                   {resistors.length > 2 && (
                     <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-destructive/70" onClick={() => setResistors(resistors.filter((_, j) => j !== i))}>
@@ -147,15 +147,15 @@ const QuickSolverTab = () => {
           <div className="grid grid-cols-3 gap-3">
             <div>
               <Label className="text-xs text-muted-foreground">V_source (V)</Label>
-              <Input type="text" inputMode="decimal" value={vdVs} onChange={e => setVdVs(e.target.value)} className="h-8 text-xs font-mono" />
+              <Input aria-label="V_source (V)" type="text" inputMode="decimal" value={vdVs} onChange={e => setVdVs(e.target.value)} className="h-8 text-xs font-mono" />
             </div>
             <div>
               <Label className="text-xs text-muted-foreground">R₁ (Ω) — top</Label>
-              <Input type="text" inputMode="decimal" value={vdR1} onChange={e => setVdR1(e.target.value)} className="h-8 text-xs font-mono" />
+              <Input aria-label="R₁ (Ω) — top" type="text" inputMode="decimal" value={vdR1} onChange={e => setVdR1(e.target.value)} className="h-8 text-xs font-mono" />
             </div>
             <div>
               <Label className="text-xs text-muted-foreground">R₂ (Ω) — bottom</Label>
-              <Input type="text" inputMode="decimal" value={vdR2} onChange={e => setVdR2(e.target.value)} className="h-8 text-xs font-mono" />
+              <Input aria-label="R₂ (Ω) — bottom" type="text" inputMode="decimal" value={vdR2} onChange={e => setVdR2(e.target.value)} className="h-8 text-xs font-mono" />
             </div>
           </div>
         );
@@ -164,15 +164,15 @@ const QuickSolverTab = () => {
           <div className="grid grid-cols-3 gap-3">
             <div>
               <Label className="text-xs text-muted-foreground">I_source (A)</Label>
-              <Input type="text" inputMode="decimal" value={cdIs} onChange={e => setCdIs(e.target.value)} className="h-8 text-xs font-mono" />
+              <Input aria-label="I_source (A)" type="text" inputMode="decimal" value={cdIs} onChange={e => setCdIs(e.target.value)} className="h-8 text-xs font-mono" />
             </div>
             <div>
               <Label className="text-xs text-muted-foreground">R₁ (Ω)</Label>
-              <Input type="text" inputMode="decimal" value={cdR1} onChange={e => setCdR1(e.target.value)} className="h-8 text-xs font-mono" />
+              <Input aria-label="R₁ (Ω)" type="text" inputMode="decimal" value={cdR1} onChange={e => setCdR1(e.target.value)} className="h-8 text-xs font-mono" />
             </div>
             <div>
               <Label className="text-xs text-muted-foreground">R₂ (Ω)</Label>
-              <Input type="text" inputMode="decimal" value={cdR2} onChange={e => setCdR2(e.target.value)} className="h-8 text-xs font-mono" />
+              <Input aria-label="R₂ (Ω)" type="text" inputMode="decimal" value={cdR2} onChange={e => setCdR2(e.target.value)} className="h-8 text-xs font-mono" />
             </div>
           </div>
         );
@@ -181,11 +181,11 @@ const QuickSolverTab = () => {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <Label className="text-xs text-muted-foreground">V_oc (Open Circuit V)</Label>
-              <Input type="text" inputMode="decimal" value={thVoc} onChange={e => setThVoc(e.target.value)} className="h-8 text-xs font-mono" />
+              <Input aria-label="V_oc (Open Circuit V)" type="text" inputMode="decimal" value={thVoc} onChange={e => setThVoc(e.target.value)} className="h-8 text-xs font-mono" />
             </div>
             <div>
               <Label className="text-xs text-muted-foreground">I_sc (Short Circuit A)</Label>
-              <Input type="text" inputMode="decimal" value={thIsc} onChange={e => setThIsc(e.target.value)} className="h-8 text-xs font-mono" />
+              <Input aria-label="I_sc (Short Circuit A)" type="text" inputMode="decimal" value={thIsc} onChange={e => setThIsc(e.target.value)} className="h-8 text-xs font-mono" />
             </div>
           </div>
         );
@@ -208,25 +208,25 @@ const QuickSolverTab = () => {
               <div key={i} className="flex items-end gap-2 p-2 rounded-md bg-muted/50 border border-border">
                 <div className="w-20">
                   <Label className="text-xs text-muted-foreground">Name</Label>
-                  <Input value={src.name} onChange={e => {
+                  <Input aria-label="Name" value={src.name} onChange={e => {
                     const updated = [...spSources]; updated[i] = { ...updated[i], name: e.target.value }; setSpSources(updated);
                   }} className="h-8 text-xs font-mono" />
                 </div>
                 <div className="w-20">
                   <Label className="text-xs text-muted-foreground">Value</Label>
-                  <Input value={src.value} onChange={e => {
+                  <Input aria-label="Value" value={src.value} onChange={e => {
                     const updated = [...spSources]; updated[i] = { ...updated[i], value: e.target.value }; setSpSources(updated);
                   }} className="h-8 text-xs font-mono" />
                 </div>
                 <div className="w-16">
                   <Label className="text-xs text-muted-foreground">Unit</Label>
-                  <Input value={src.unit} onChange={e => {
+                  <Input aria-label="Unit" value={src.unit} onChange={e => {
                     const updated = [...spSources]; updated[i] = { ...updated[i], unit: e.target.value }; setSpSources(updated);
                   }} className="h-8 text-xs font-mono" />
                 </div>
                 <div className="w-28">
                   <Label className="text-xs text-muted-foreground">Contribution</Label>
-                  <Input type="text" inputMode="decimal" value={spContributions[i]?.contribution || '0'} onChange={e => {
+                  <Input aria-label="Contribution" type="text" inputMode="decimal" value={spContributions[i]?.contribution || '0'} onChange={e => {
                     const updated = [...spContributions]; updated[i] = { source: src.name, contribution: e.target.value }; setSpContributions(updated);
                   }} className="h-8 text-xs font-mono" />
                 </div>

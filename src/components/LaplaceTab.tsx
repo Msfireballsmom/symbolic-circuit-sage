@@ -159,7 +159,7 @@ const LaplaceTab = () => {
             <Label className="text-xs text-muted-foreground">
               Numerator coefficients (highest power → constant, comma-separated)
             </Label>
-            <Input
+            <Input aria-label="Numerator coefficients (highest power → constant, comma-separated)"
               value={numStr}
               onChange={e => setNumStr(e.target.value)}
               placeholder="e.g. 6 or 1, 3"
@@ -173,7 +173,7 @@ const LaplaceTab = () => {
             <Label className="text-xs text-muted-foreground">
               Denominator coefficients (highest power → constant, comma-separated)
             </Label>
-            <Input
+            <Input aria-label="Denominator coefficients (highest power → constant, comma-separated)"
               value={denStr}
               onChange={e => setDenStr(e.target.value)}
               placeholder="e.g. 1, 6, 8"

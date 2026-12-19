@@ -140,20 +140,20 @@ const RLCTransientTab = () => {
           </div>
           <div>
             <Label className="text-xs text-muted-foreground">R (Ω)</Label>
-            <Input type="number" value={input.R} onChange={e => update('R', e.target.value)} className="h-8 text-xs font-mono" />
+            <Input aria-label="R (Ω)" type="number" value={input.R} onChange={e => update('R', e.target.value)} className="h-8 text-xs font-mono" />
           </div>
           <div>
             <Label className="text-xs text-muted-foreground">L (H)</Label>
-            <Input type="number" value={input.L} onChange={e => update('L', e.target.value)} className="h-8 text-xs font-mono" step="any" />
+            <Input aria-label="L (H)" type="number" value={input.L} onChange={e => update('L', e.target.value)} className="h-8 text-xs font-mono" step="any" />
           </div>
           <div>
             <Label className="text-xs text-muted-foreground">C (F)</Label>
-            <Input type="number" value={input.C} onChange={e => update('C', e.target.value)} className="h-8 text-xs font-mono" step="any" />
+            <Input aria-label="C (F)" type="number" value={input.C} onChange={e => update('C', e.target.value)} className="h-8 text-xs font-mono" step="any" />
           </div>
           {input.excitation === 'step' && (
             <div>
               <Label className="text-xs text-muted-foreground">V_source (V)</Label>
-              <Input type="number" value={input.Vs} onChange={e => update('Vs', e.target.value)} className="h-8 text-xs font-mono" />
+              <Input aria-label="V_source (V)" type="number" value={input.Vs} onChange={e => update('Vs', e.target.value)} className="h-8 text-xs font-mono" />
             </div>
           )}
         </div>
@@ -164,18 +164,18 @@ const RLCTransientTab = () => {
             <Label className="text-xs text-muted-foreground">Initial Conditions</Label>
             <div className="flex items-center gap-2">
               <Label className="text-xs text-muted-foreground">At rest</Label>
-              <Switch checked={atRest} onCheckedChange={value => { setAtRest(value); setResult(null); }} />
+              <Switch aria-label="At rest" checked={atRest} onCheckedChange={value => { setAtRest(value); setResult(null); }} />
             </div>
           </div>
           {!atRest && (
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <Label className="text-xs text-muted-foreground">v_C(0⁺) (V)</Label>
-                <Input type="number" value={input.vC0} onChange={e => update('vC0', e.target.value)} className="h-8 text-xs font-mono" />
+                <Input aria-label="v_C(0⁺) (V)" type="number" value={input.vC0} onChange={e => update('vC0', e.target.value)} className="h-8 text-xs font-mono" />
               </div>
               <div>
                 <Label className="text-xs text-muted-foreground">i_L(0⁺) (A)</Label>
-                <Input type="number" value={input.iL0} onChange={e => update('iL0', e.target.value)} className="h-8 text-xs font-mono" />
+                <Input aria-label="i_L(0⁺) (A)" type="number" value={input.iL0} onChange={e => update('iL0', e.target.value)} className="h-8 text-xs font-mono" />
               </div>
             </div>
           )}
