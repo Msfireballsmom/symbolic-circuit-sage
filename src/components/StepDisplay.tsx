@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { CheckCircle, AlertTriangle, ChevronRight, ChevronDown, Copy, Check, FileDown } from "lucide-react";
+import { CheckCircle, AlertTriangle, ChevronRight, ChevronDown, Copy, Check, FileDown, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { exportSolutionAsPDF } from "@/lib/pdf-export";
+import { sharedSolutionUrl } from "@/lib/share-solution";
 
 interface StepDisplayProps {
   steps: string[];
@@ -16,6 +17,7 @@ interface StepDisplayProps {
 const StepDisplay = ({ steps, defaultExpanded = true, title, results, verification = 'unverified', inputs }: StepDisplayProps) => {
   const [expanded, setExpanded] = useState(defaultExpanded);
   const [copied, setCopied] = useState(false);
+  const [shared, setShared] = useState(false);
 
   const [copyError, setCopyError] = useState('');
   const [exportNote, setExportNote] = useState('');
@@ -32,6 +34,20 @@ const StepDisplay = ({ steps, defaultExpanded = true, title, results, verificati
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch { setCopyError('Copy failed: clipboard access was denied.'); }
+  };
+  const handleShare = async () => {
+    try {
+      await navigator.clipboard.writeText(sharedSolutionUrl({
+        title: title || 'Circuit Solution',
+        steps,
+        results,
+        inputs,
+        verification,
+      }));
+      setCopyError('');
+      setShared(true);
+      setTimeout(() => setShared(false), 2000);
+    } catch { setCopyError('Share failed: clipboard access was denied.'); }
   };
 
   // Group steps into sections by detecting headers (lines with ═ or STEP or all-caps)
@@ -126,6 +142,16 @@ const StepDisplay = ({ steps, defaultExpanded = true, title, results, verificati
           >
             {copied ? <Check className="w-3 h-3 text-success" /> : <Copy className="w-3 h-3" />}
             {copied ? 'Copied' : 'Copy'}
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-7 px-2 text-xs gap-1 text-muted-foreground hover:text-foreground"
+            aria-label="Share solution link"
+            onClick={() => { void handleShare(); }}
+          >
+            <Share2 className="w-3 h-3" />
+            {shared ? 'Link copied' : 'Share'}
           </Button>
         </div>
       </div>

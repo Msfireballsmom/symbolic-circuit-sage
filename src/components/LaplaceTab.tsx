@@ -286,7 +286,15 @@ const LaplaceTab = () => {
           </div>
 
           <div className="p-4 rounded-lg bg-card border border-border">
-            <StepDisplay steps={result.steps} verification="verified" />
+            <StepDisplay
+              steps={result.steps}
+              verification="verified"
+              title="Laplace Transform"
+              results={[
+                { label: 'f(t)', value: result.timeDomainResponse },
+                ...(result.dcGain !== null ? [{ label: 'DC gain', value: result.dcGain.toFixed(4) }] : []),
+              ]}
+            />
           </div>
         </div>
       )}

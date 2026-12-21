@@ -154,7 +154,15 @@ const ACPhasorTab = () => {
           </div>
 
           <div className="p-4 rounded-lg bg-card border border-border">
-            <StepDisplay steps={result.steps} verification="verified" />
+            <StepDisplay
+              steps={result.steps}
+              verification="verified"
+              title="AC Phasor"
+              results={[
+                { label: 'Z', value: `${complexToString(result.impedance)} Ω` },
+                { label: 'I', value: `${complexToString(result.current)} A` },
+              ]}
+            />
           </div>
         </div>
       )}

@@ -19,10 +19,11 @@ const BodePlotTab = () => {
   const [fEnd, setFEnd] = useState('100000');
   const [points, setPoints] = useState<BodePoint[]>([]);
   const [steps, setSteps] = useState<string[]>([]);
+  const [fc, setFc] = useState<number | null>(null);
   const [error, setError] = useState('');
 
   const solve = () => {
-    setError(''); setPoints([]); setSteps([]);
+    setError(''); setPoints([]); setSteps([]); setFc(null);
     let r: number, c: number, l: number, fs: number, fe: number;
     try {
       r = parseQuantity(R, 'Ω'); c = parseQuantity(C, 'F'); l = parseQuantity(L, 'H');
@@ -40,6 +41,7 @@ const BodePlotTab = () => {
       else if (filterType === 'rc_highpass') newSteps.push('Stopband rises near +20 dB/decade. Passband is near 0 dB.');
       else newSteps.push('The peak is at resonance. Values away from resonance fall off.');
       setPoints(solved.points);
+      setFc(solved.fc);
       setSteps(newSteps);
     } catch (e) { setError(e instanceof Error ? e.message : 'Answer withheld.'); }
   };
@@ -188,7 +190,15 @@ const BodePlotTab = () => {
             {renderBodePlot()}
           </div>
           <div className="p-4 rounded-lg bg-card border border-border">
-            <StepDisplay steps={steps} verification="verified" />
+            <StepDisplay
+              steps={steps}
+              verification="verified"
+              title="Bode Plot"
+              results={[
+                ...(fc !== null ? [{ label: 'fc', value: `${fc.toPrecision(6)} Hz` }] : []),
+                { label: 'Samples', value: `${points.length} checked frequencies` },
+              ]}
+            />
           </div>
         </div>
       )}

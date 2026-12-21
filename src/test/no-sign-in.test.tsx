@@ -65,8 +65,8 @@ describe('sign-in disabled for real signed-out testing', () => {
     expect(PAYMENTS_ENABLED).toBe(false);
   });
 
-  it('renders the app without account links or upgrade/meter text', async () => {
-    await renderAt('/');
+  it('renders the solver without account links or upgrade/meter text', async () => {
+    await renderAt('/app');
     expect(document.body).toHaveTextContent('Circuit calculations within');
     assertNoSignIn();
     expect(supabase.rpc).not.toHaveBeenCalled();
@@ -80,7 +80,7 @@ describe('sign-in disabled for real signed-out testing', () => {
     ['Saved', 'Saved Problems'],
     ['Reference', 'Quick Reference — Circuit Formulas'],
   ])('opens %s without a gate', async (name, content) => {
-    await renderAt('/');
+    await renderAt('/app');
     const trigger = Array.from(document.querySelectorAll<HTMLButtonElement>('[role="tab"]'))
       .find(element => normalize(element.textContent) === name);
     if (!trigger) throw new Error(`Missing working tab: ${name}`);
@@ -97,23 +97,17 @@ describe('sign-in disabled for real signed-out testing', () => {
 
   it.each(['/login', '/auth'])('redirects %s to the main app', async path => {
     await renderAt(path);
-    expect(window.location.pathname).toBe('/');
+    expect(window.location.pathname).toBe('/app');
     expect(document.body).toHaveTextContent('Circuit calculations within');
     assertNoSignIn();
     expect(supabase.rpc).not.toHaveBeenCalled();
   });
 
-  it('disables all four tier buttons without checkout navigation or API calls', async () => {
+  it('hides the pricing page and never starts checkout', async () => {
     await renderAt('/pricing');
-    const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('button'))
-      .filter(button => normalize(button.textContent) === 'Not on sale yet');
-    expect(buttons).toHaveLength(4);
-    for (const button of buttons) {
-      expect(button).toBeDisabled();
-      await act(async () => { button.click(); });
-      expect(window.location.pathname).toBe('/pricing');
-    }
-    expect(document.body.textContent).not.toMatch(/get started|manage subscription|sign ?in/i);
+    expect(window.location.pathname).toBe('/');
+    expect(document.body.textContent).not.toMatch(/choose your plan|not on sale yet|get started|manage subscription|sign ?in/i);
+    expect(document.body.textContent).not.toMatch(/\$7\.99|\$11\.99|\$15\.99|\$89\.99/);
     expect(supabase.functions.invoke).not.toHaveBeenCalled();
     expect(supabase.rpc).not.toHaveBeenCalled();
   });

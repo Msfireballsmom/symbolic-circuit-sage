@@ -291,7 +291,16 @@ const RLCTransientTab = () => {
           </div>
 
           <div className="p-4 rounded-lg bg-card border border-border">
-            <StepDisplay steps={result.steps} verification="verified" />
+            <StepDisplay
+              steps={result.steps}
+              verification="verified"
+              title="Second-Order RLC"
+              results={[
+                { label: 'α', value: `${result.alpha.toFixed(2)} Np/s` },
+                { label: 'ω0', value: `${result.omega0.toFixed(2)} rad/s` },
+                { label: 'Damping', value: dampingLabel },
+              ]}
+            />
           </div>
         </div>
       )}

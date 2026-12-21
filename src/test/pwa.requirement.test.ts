@@ -17,7 +17,7 @@ describe("Circuit Sage can be installed as an app", () => {
     expect(manifest.start_url).toBe("/");
     expect(manifest.scope).toBe("/");
     expect(manifest.display).toBe("standalone");
-    expect(manifest.description).toContain("Verified paths:");
+    expect(manifest.description).toContain("Verified step-by-step circuit analysis");
   });
 
   it("Every install icon is a valid PNG at its advertised dimensions", () => {

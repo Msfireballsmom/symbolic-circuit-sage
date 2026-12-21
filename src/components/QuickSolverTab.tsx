@@ -11,7 +11,7 @@ import StepDisplay from "./StepDisplay";
 import { Calculator, Plus, Trash2, Play } from "lucide-react";
 import { parseQuantity } from '@/lib/quantity';
 
-type SolverType = 'ohms_law' | 'series_parallel' | 'voltage_divider' | 'current_divider' | 'thevenin' | 'power' | 'superposition';
+type SolverType = 'ohms_law' | 'series_parallel' | 'voltage_divider' | 'current_divider' | 'thevenin' | 'power';
 
 const QuickSolverTab = () => {
   const [solverType, setSolverType] = useState<SolverType>('ohms_law');
@@ -41,20 +41,9 @@ const QuickSolverTab = () => {
   const [thVoc, setThVoc] = useState('12');
   const [thIsc, setThIsc] = useState('0.003');
 
-  // Superposition state
-  const [spSources, setSpSources] = useState<{ name: string; value: string; unit: string }[]>([
-    { name: 'V1', value: '12', unit: 'V' },
-    { name: 'V2', value: '8', unit: 'V' },
-  ]);
-  const [spContributions, setSpContributions] = useState<{ source: string; contribution: string }[]>([
-    { source: 'V1', contribution: '0.004' },
-    { source: 'V2', contribution: '0.002' },
-  ]);
-
   const solve = () => {
     setResult(null); setError('');
     try {
-    if (solverType === 'superposition') throw new Error('Unsupported: this form only sums user-entered contributions; no circuit topology is provided. Use nodal analysis for actual source contributions.');
     switch (solverType) {
       case 'ohms_law':
         setResult(solveOhmsLaw({
@@ -189,59 +178,6 @@ const QuickSolverTab = () => {
             </div>
           </div>
         );
-      case 'superposition':
-        return (
-          <div className="space-y-3">
-            <p className="text-xs text-muted-foreground">
-              This form only adds contributions you type. It does not solve a circuit, and the solver will refuse it. Use DC Nodal for superposition.
-            </p>
-            <div className="flex items-center gap-2 mb-2">
-              <Button variant="outline" size="sm" className="h-8 text-xs gap-1" onClick={() => {
-                const n = spSources.length + 1;
-                setSpSources([...spSources, { name: `V${n}`, value: '0', unit: 'V' }]);
-                setSpContributions([...spContributions, { source: `V${n}`, contribution: '0' }]);
-              }}>
-                <Plus className="w-3 h-3" /> Add Source
-              </Button>
-            </div>
-            {spSources.map((src, i) => (
-              <div key={i} className="flex items-end gap-2 p-2 rounded-md bg-muted/50 border border-border">
-                <div className="w-20">
-                  <Label className="text-xs text-muted-foreground">Name</Label>
-                  <Input aria-label="Name" value={src.name} onChange={e => {
-                    const updated = [...spSources]; updated[i] = { ...updated[i], name: e.target.value }; setSpSources(updated);
-                  }} className="h-8 text-xs font-mono" />
-                </div>
-                <div className="w-20">
-                  <Label className="text-xs text-muted-foreground">Value</Label>
-                  <Input aria-label="Value" value={src.value} onChange={e => {
-                    const updated = [...spSources]; updated[i] = { ...updated[i], value: e.target.value }; setSpSources(updated);
-                  }} className="h-8 text-xs font-mono" />
-                </div>
-                <div className="w-16">
-                  <Label className="text-xs text-muted-foreground">Unit</Label>
-                  <Input aria-label="Unit" value={src.unit} onChange={e => {
-                    const updated = [...spSources]; updated[i] = { ...updated[i], unit: e.target.value }; setSpSources(updated);
-                  }} className="h-8 text-xs font-mono" />
-                </div>
-                <div className="w-28">
-                  <Label className="text-xs text-muted-foreground">Contribution</Label>
-                  <Input aria-label="Contribution" type="text" inputMode="decimal" value={spContributions[i]?.contribution || '0'} onChange={e => {
-                    const updated = [...spContributions]; updated[i] = { source: src.name, contribution: e.target.value }; setSpContributions(updated);
-                  }} className="h-8 text-xs font-mono" />
-                </div>
-                {spSources.length > 2 && (
-                  <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-destructive/70" onClick={() => {
-                    setSpSources(spSources.filter((_, j) => j !== i));
-                    setSpContributions(spContributions.filter((_, j) => j !== i));
-                  }}>
-                    <Trash2 className="w-3 h-3" />
-                  </Button>
-                )}
-              </div>
-            ))}
-          </div>
-        );
     }
   };
 
@@ -263,7 +199,6 @@ const QuickSolverTab = () => {
               { val: 'series_parallel', label: 'Series / Parallel R' },
               { val: 'thevenin', label: 'Thévenin / Norton' },
               { val: 'power', label: 'Power Analysis' },
-              { val: 'superposition', label: 'Superposition' },
             ].map(({ val, label }) => (
               <button
                 key={val}
@@ -303,7 +238,12 @@ const QuickSolverTab = () => {
                 </div>
               ))}
             </div>
-            <StepDisplay steps={result.steps} verification="verified" />
+            <StepDisplay
+              steps={result.steps}
+              verification="verified"
+              title={result.title}
+              results={result.results.map(row => ({ label: row.label, value: `${row.value} ${row.unit}` }))}
+            />
           </div>
         </div>
       )}

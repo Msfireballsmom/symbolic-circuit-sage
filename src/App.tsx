@@ -8,17 +8,21 @@ import { FreeRunProvider } from "@/hooks/useFreeRun";
 import Index from "./pages/Index";
 import AuthPage from "./pages/AuthPage";
 import AdminPage from "./pages/AdminPage";
-import PricingPage from "./pages/PricingPage";
 import NotFound from "./pages/NotFound";
 import ContactPage from "./pages/ContactPage";
 import PrivacyPage from "./pages/PrivacyPage";
 import TermsPage from "./pages/TermsPage";
-import { AUTH_ENABLED } from "@/lib/feature-flags";
+import LandingPage from "./pages/LandingPage";
+import ToolsPage from "./pages/ToolsPage";
+import GuidesIndexPage from "./pages/GuidesIndexPage";
+import GuidePage from "./pages/GuidePage";
+import ReferralsPage from "./pages/ReferralsPage";
+import SharePage from "./pages/SharePage";
+import { AUTH_ENABLED, SALES_UI_ENABLED } from "@/lib/feature-flags";
+import PricingPage from "./pages/PricingPage";
 
 const queryClient = new QueryClient();
 
-// Login is intentionally not required yet: the app is fully usable signed-out
-// until Stripe billing launches. Re-enable the redirect to /auth at that point.
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   const { loading } = useAuth();
   if (!AUTH_ENABLED) return <>{children}</>;
@@ -33,21 +37,26 @@ const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
 const AuthRoute = ({ children }: { children: React.ReactNode }) => {
   const { user, loading } = useAuth();
   if (loading) return null;
-  if (user) return <Navigate to="/" replace />;
+  if (user) return <Navigate to="/app" replace />;
   return <>{children}</>;
 };
 
 const AppRoutes = () => (
   <Routes>
-    {/* Sign-in page is hidden until Stripe launches: /auth sends visitors straight to the app. */}
-    <Route path="/auth" element={<Navigate to="/" replace />} />
-    <Route path="/login" element={AUTH_ENABLED ? <AuthRoute><AuthPage /></AuthRoute> : <Navigate to="/" replace />} />
+    <Route path="/auth" element={<Navigate to="/app" replace />} />
+    <Route path="/login" element={AUTH_ENABLED ? <AuthRoute><AuthPage /></AuthRoute> : <Navigate to="/app" replace />} />
     <Route path="/admin" element={<AdminPage />} />
-    <Route path="/pricing" element={<PricingPage />} />
+    <Route path="/pricing" element={SALES_UI_ENABLED ? <PricingPage /> : <Navigate to="/" replace />} />
     <Route path="/contact" element={<ContactPage />} />
     <Route path="/privacy" element={<PrivacyPage />} />
     <Route path="/terms" element={<TermsPage />} />
-    <Route path="/" element={<ProtectedRoute><Index /></ProtectedRoute>} />
+    <Route path="/tools" element={<ToolsPage />} />
+    <Route path="/guides" element={<GuidesIndexPage />} />
+    <Route path="/guides/:slug" element={<GuidePage />} />
+    <Route path="/referrals" element={<ReferralsPage />} />
+    <Route path="/share" element={<SharePage />} />
+    <Route path="/app" element={<ProtectedRoute><Index /></ProtectedRoute>} />
+    <Route path="/" element={<LandingPage />} />
     <Route path="*" element={<NotFound />} />
   </Routes>
 );

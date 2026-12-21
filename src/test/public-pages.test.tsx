@@ -27,7 +27,7 @@ describe('Public launch pages', () => {
       await act(async () => { root.render(<App />); });
       expect(container.querySelector('main h2')).toHaveTextContent(title);
       expect(container.querySelector('main a[href="/"]')).toHaveTextContent('Back to Circuit Sage');
-      expect(container.querySelectorAll('footer a')).toHaveLength(3);
+      expect(container.querySelectorAll('footer a').length).toBeGreaterThanOrEqual(3);
       if (path === '/contact') {
         expect(container.textContent).toContain('Support email coming soon.');
         expect(container.querySelector('a[href^="mailto:"]')).toBeNull();
@@ -38,16 +38,16 @@ describe('Public launch pages', () => {
     }
   });
 
-  it('links the main app footer to Contact, Privacy and Terms', async () => {
+  it('links the public footer to solvers, guides, contact, privacy and terms', async () => {
     window.history.pushState({}, '', '/');
     const container = document.createElement('div');
     document.body.appendChild(container);
     const root = createRoot(container);
     try {
       await act(async () => { root.render(<App />); });
-      expect(Array.from(container.querySelectorAll('footer a')).map(a => [a.textContent, a.getAttribute('href')])).toEqual([
-        ['Contact', '/contact'], ['Privacy', '/privacy'], ['Terms', '/terms'],
-      ]);
+      const hrefs = Array.from(container.querySelectorAll('footer a')).map(a => a.getAttribute('href'));
+      expect(hrefs).toEqual(expect.arrayContaining(['/app', '/tools', '/guides', '/referrals', '/contact', '/privacy', '/terms']));
+      expect(container.textContent).toContain('© 2026 Barbi Hartl · Traverse City, Michigan');
     } finally {
       await act(async () => { root.unmount(); });
       container.remove();

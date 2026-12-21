@@ -1,6 +1,6 @@
-import { Zap, LogOut, Crown, User } from "lucide-react";
+import { Zap, LogOut, Crown } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import SolveCounter from "@/components/SolveCounter";
 import { TIERS, TierKey } from "@/lib/tier-config";
@@ -24,7 +24,7 @@ const SolverHeader = () => {
   return (
     <header className="border-b border-border bg-card/50 backdrop-blur-sm sticky top-0 z-50">
       <div className="container flex items-center justify-between h-16 px-4">
-        <div className="flex items-center gap-3">
+        <Link to="/" className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-lg bg-primary/10 border border-primary/30 flex items-center justify-center glow-primary">
             <Zap className="w-5 h-5 text-primary" />
           </div>
@@ -34,7 +34,7 @@ const SolverHeader = () => {
             </h1>
             <p className="text-xs text-muted-foreground -mt-0.5">Step-by-step circuit analysis</p>
           </div>
-        </div>
+        </Link>
 
         <div className="flex items-center gap-3">
           <div className="hidden sm:flex items-center gap-2 text-xs text-muted-foreground font-mono">
