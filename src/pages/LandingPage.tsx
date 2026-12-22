@@ -16,12 +16,24 @@ const GUIDES = [
 export default function LandingPage() {
   const jsonLd = {
     "@context": "https://schema.org",
-    "@type": "SoftwareApplication",
-    name: SITE_NAME,
-    applicationCategory: "EducationalApplication",
-    operatingSystem: "Web, Android",
-    offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
-    description: "Verified step-by-step circuit analysis for engineering students. DC nodal, mesh, AC phasors, RC/RL/RLC transients, Bode, Laplace, quick calculators, homework checks, and confirmed text problems.",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        name: SITE_NAME,
+        applicationCategory: "EducationalApplication",
+        operatingSystem: "Web, Android",
+        offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+        description: "Verified step-by-step circuit analysis for engineering students. DC nodal, mesh, AC phasors, RC/RL/RLC transients, Bode, Laplace, quick calculators, homework checks, and confirmed text problems.",
+      },
+      {
+        "@type": "FAQPage",
+        mainEntity: [
+          { "@type": "Question", name: "Does Circuit Sage show unverified answers?", acceptedAnswer: { "@type": "Answer", text: "No. A number is shown only after an independent check. Incomplete or out-of-scope circuits withhold the answer." } },
+          { "@type": "Question", name: "Do I need an account?", acceptedAnswer: { "@type": "Answer", text: "No. Every working solver currently runs free with no account." } },
+          { "@type": "Question", name: "Which exam topics are covered?", acceptedAnswer: { "@type": "Answer", text: "DC nodal, mesh, AC phasors, RC/RL/RLC transients, resonance, Bode, Laplace, Thévenin, and confirmed text problems." } },
+        ],
+      },
+    ],
   };
 
   return (

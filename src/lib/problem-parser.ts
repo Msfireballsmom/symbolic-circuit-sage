@@ -2,6 +2,7 @@
 // Extracts circuit components, analysis type, and parameters from plain text
 // Zero AI — pure regex + pattern matching for deterministic extraction
 import { parseQuantity } from './quantity';
+import { MAX_COMPONENTS, normalizeHomeworkText, rejectOversizedText } from './input-guard';
 
 export interface ParsedComponent {
   type: 'resistor' | 'voltage_source' | 'current_source' | 'capacitor' | 'inductor' | 'opamp' | 'diode' | 'bjt' | 'mosfet' | 'dependent_voltage_source' | 'dependent_current_source' | 'transformer' | 'switch';
@@ -328,6 +329,7 @@ function extractFindWhat(text: string): string[] {
 }
 
 export function parseProblem(text: string): ParsedProblem {
+  text = normalizeHomeworkText(rejectOversizedText(text));
   const warnings: string[] = [];
   const blockingReasons: string[] = [];
   // A malformed assignment must not disappear while the remaining circuit solves.
@@ -342,6 +344,9 @@ export function parseProblem(text: string): ParsedProblem {
     catch { blockingReasons.push(`${match[1]} has an invalid or dimensionally inconsistent assignment. Re-enter its value with units.`); }
   }
   const components = extractComponents(text, blockingReasons);
+  if (components.length > MAX_COMPONENTS) {
+    blockingReasons.push(`This draft lists ${components.length} components. The certified path accepts at most ${MAX_COMPONENTS}.`);
+  }
   const method = detectMethod(text, components);
   const topology = detectTopology(text);
   const frequency = extractFrequency(text);

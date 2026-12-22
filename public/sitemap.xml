@@ -3,12 +3,20 @@
   <url><loc>/</loc></url>
   <url><loc>/app</loc></url>
   <url><loc>/tools</loc></url>
+  <url><loc>/tools/ac-phasor</loc></url>
+  <url><loc>/tools/rlc-resonance</loc></url>
+  <url><loc>/tools/bode-plot</loc></url>
+  <url><loc>/tools/thevenin</loc></url>
+  <url><loc>/tools/impedance</loc></url>
   <url><loc>/guides</loc></url>
   <url><loc>/guides/nodal-analysis</loc></url>
   <url><loc>/guides/rc-rl-transients</loc></url>
   <url><loc>/guides/rlc-transients</loc></url>
   <url><loc>/guides/bode-plots</loc></url>
   <url><loc>/guides/laplace-transforms</loc></url>
+  <url><loc>/guides/ac-phasors</loc></url>
+  <url><loc>/guides/rlc-resonance</loc></url>
+  <url><loc>/guides/thevenin</loc></url>
   <url><loc>/referrals</loc></url>
   <url><loc>/contact</loc></url>
   <url><loc>/privacy</loc></url>

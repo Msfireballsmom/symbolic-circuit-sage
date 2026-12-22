@@ -67,6 +67,45 @@ const GUIDES: Record<string, { title: string; description: string; tool: string;
       ]},
     ],
   },
+  "ac-phasors": {
+    title: "AC phasors and complex impedance",
+    description: "How to find impedance magnitude, phase, real power, reactive power, apparent power, and power factor.",
+    tool: "/tools/ac-phasor",
+    sections: [
+      { heading: "What the exam asks", body: [
+        "A series or parallel RLC circuit at one frequency becomes a complex impedance. Magnitude and angle come from Z. RMS power uses P, Q, S, and the power factor.",
+      ]},
+      { heading: "Checked path", body: [
+        "Circuit Sage rebuilds v(t) and i(t) from the reported peak phasors and checks KVL or KCL, then the RMS power identities, before any number is shown.",
+      ]},
+    ],
+  },
+  "rlc-resonance": {
+    title: "RLC resonance, Q, and bandwidth",
+    description: "Resonant frequency, quality factor, and bandwidth for series and parallel RLC circuits.",
+    tool: "/tools/rlc-resonance",
+    sections: [
+      { heading: "The three exam numbers", body: [
+        "f0 = 1/(2π√(LC)). Series Q = (1/R)√(L/C). Parallel Q = R√(C/L). Bandwidth is f0/Q.",
+      ]},
+      { heading: "Checked path", body: [
+        "Each displayed resonance number must match a second formula. If the formulas disagree, the answer is withheld.",
+      ]},
+    ],
+  },
+  thevenin: {
+    title: "Thévenin equivalent circuits",
+    description: "Find Vth, Rth, and the Norton current from open-circuit voltage and short-circuit current.",
+    tool: "/tools/thevenin",
+    sections: [
+      { heading: "The equivalent", body: [
+        "Vth is the open-circuit voltage. Rth = Voc / Isc. The Norton current is Isc, and RN = Rth.",
+      ]},
+      { heading: "Checked path", body: [
+        "The calculator uses the Voc and Isc you enter. A network Thévenin from a confirmed netlist still needs an explicit output node.",
+      ]},
+    ],
+  },
   "laplace-transforms": {
     title: "Laplace transforms",
     description: "Inverse Laplace for strictly proper transfer functions with distinct poles.",

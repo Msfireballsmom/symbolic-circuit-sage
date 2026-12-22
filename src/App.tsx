@@ -18,6 +18,7 @@ import GuidesIndexPage from "./pages/GuidesIndexPage";
 import GuidePage from "./pages/GuidePage";
 import ReferralsPage from "./pages/ReferralsPage";
 import SharePage from "./pages/SharePage";
+import StudyToolPage from "./pages/StudyToolPage";
 import { AUTH_ENABLED, SALES_UI_ENABLED } from "@/lib/feature-flags";
 import PricingPage from "./pages/PricingPage";
 
@@ -51,6 +52,7 @@ const AppRoutes = () => (
     <Route path="/privacy" element={<PrivacyPage />} />
     <Route path="/terms" element={<TermsPage />} />
     <Route path="/tools" element={<ToolsPage />} />
+    <Route path="/tools/:slug" element={<StudyToolPage />} />
     <Route path="/guides" element={<GuidesIndexPage />} />
     <Route path="/guides/:slug" element={<GuidePage />} />
     <Route path="/referrals" element={<ReferralsPage />} />

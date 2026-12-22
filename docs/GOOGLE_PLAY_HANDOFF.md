@@ -6,9 +6,9 @@ This document is for David’s Google Play Console. Do **not** publish the listi
 
 ## Store listing (ASO)
 
-**Title (30 characters max):** `Circuit Sage: Circuit Solver`
+**Title (30 characters max):** `Circuit Sage: Exam Solver`
 
-**Short description (80 characters max):** `Verified step-by-step circuit solutions for engineering students.`
+**Short description (80 characters max):** `Verified AC, RLC, Bode, Laplace and nodal solutions for exams.`
 
 **Full description:**
 
@@ -26,6 +26,11 @@ Working solvers:
 • Quick Ohm, divider, power, and Thévenin calculators
 • Homework numeric checks
 • Confirmed text problems
+• AC power triangle: P, Q, S, and power factor
+• RLC resonance, Q-factor, and bandwidth
+• Complex impedance networks
+• Bode magnitude and phase key points
+• Laplace poles, zeros, DC gain, and stability
 
 A number is shown only after an independent check. If the circuit is incomplete or outside the tested scope, the answer is withheld.
 
@@ -34,7 +39,33 @@ Photo upload, Fourier series, and practice exams are not part of this release.
 Problems stay in the browser. No account is required in the current build.
 ```
 
-**Keyword targets:** circuit solver, nodal analysis, RC transient, RL transient, RLC circuit, Bode plot, Laplace transform, Thevenin equivalent, voltage divider, engineering homework, circuit analysis app
+**Keyword targets:** circuit solver, nodal analysis, AC phasor, complex impedance, power factor, RC transient, RL transient, RLC resonance, Q factor, Bode plot, Laplace transform, Thevenin equivalent, voltage divider, engineering homework, circuit analysis app
+
+**Full description character budget:** keep the Play full description at or under 4,000 characters. The listing above is the submission text.
+
+## Screenshot shot-list and captions
+
+1. Landing page — “Verified circuit solutions for exam week”
+2. DC nodal divider showing 8 V — “Independent KCL and power checks before any number”
+3. AC phasor with |Z|, P, Q, S, pf — “AC power triangle after a time-domain audit”
+4. RLC resonance f0, Q, BW — “Resonance numbers from two agreeing formulas”
+5. Bode key-point table — “Magnitude and phase at checked frequencies”
+6. Laplace poles and stability — “Poles, zeros, DC gain, and BIBO stability”
+7. Withheld ambiguous resistor — “Unclear questions stay withheld”
+8. PDF study sheet — “Exam-ready export with real units”
+
+Capture phone screenshots at 1080×1920 or the Play-required phone size. Do not show pricing, checkout, or disabled features.
+
+## TWA verification checklist
+
+- [ ] Published HTTPS origin, not a Lovable preview host
+- [ ] `manifest.webmanifest` start_url and scope are `/`
+- [ ] 192, 512, and maskable icons resolve
+- [ ] `/.well-known/assetlinks.json` contains the Play App Signing SHA-256
+- [ ] Digital Asset Links tester reports a match for `com.barbihartl.circuitsage`
+- [ ] Offline shell loads `/` after one online visit
+- [ ] Internal testing track only
+- [ ] Payments remain off
 
 ## Data Safety answers
 

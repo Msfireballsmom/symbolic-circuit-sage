@@ -83,7 +83,8 @@ async function runViewport(browser, viewport, label) {
   await page.getByRole("button", { name: "Solve 2nd-Order RLC" }).click();
   body = await text(page);
   const rlcOk = body.includes("Verified") && body.includes("2000") && body.includes("316.23");
-  record(`${label} RLC default`, "R=200 Ω, L=50 mH, C=200 µF, Vs=10 V", "α=2000 Np/s, ω0≈316.23 rad/s, Verified", rlcOk ? "2000 Np/s, 316.23 rad/s, Verified" : body.slice(0, 280), rlcOk);
+  const rlcResonance = rlcOk && /Hz/.test(body) && /\bQ\b/.test(body);
+  record(`${label} RLC default`, "R=200 Ω, L=50 mH, C=200 µF, Vs=10 V", "α=2000 Np/s, ω0≈316.23 rad/s, f0/Q/BW, Verified", rlcResonance ? "2000 Np/s, 316.23 rad/s, resonance, Verified" : body.slice(0, 280), rlcResonance);
 
   await page.getByLabel("Auto t_final").click();
   await page.locator("#rlc-final-time").fill("0.00001");
@@ -134,17 +135,18 @@ async function runViewport(browser, viewport, label) {
   await clickTab(page, /Phasor/);
   await page.getByRole("button", { name: "Solve AC Circuit" }).click();
   body = await text(page);
-  record(`${label} AC phasor`, "default series RLC AC", "impedance shown", /\|Z\|/.test(body) || /Z =/.test(body) ? "AC solved" : body.slice(0, 200), /\|Z\|/.test(body) || /Z =/.test(body));
+  const acOk = (/\|Z\|/.test(body) || /Z =/.test(body)) && /VAR/.test(body) && /VA/.test(body) && /PF/.test(body);
+  record(`${label} AC phasor`, "default series RLC AC", "|Z|, P, Q, S, pf", acOk ? "AC power triangle shown" : body.slice(0, 200), acOk);
 
   await clickTab(page, /Bode/);
   await page.getByRole("button", { name: "Generate Bode Plot" }).click();
   body = await text(page);
-  record(`${label} Bode`, "RC low-pass defaults", "cutoff shown", /159/.test(body) || /f_c/.test(body) ? "Bode solved" : body.slice(0, 200), /Verified/.test(body) || /f_c/.test(body));
+  record(`${label} Bode`, "RC low-pass defaults", "magnitude and phase key points", /dB/.test(body) && /∠H/.test(body) ? "Bode key points shown" : body.slice(0, 200), /dB/.test(body) && /∠H/.test(body));
 
   await clickTab(page, /Laplace/);
   await page.getByRole("button", { name: "Analyze Transfer Function" }).click();
   body = await text(page);
-  record(`${label} Laplace`, "6/[(s+2)(s+4)]", "time-domain response", /e\^|exp|f\(t\)/.test(body) ? "Laplace solved" : body.slice(0, 200), /f\(t\)/.test(body));
+  record(`${label} Laplace`, "6/[(s+2)(s+4)]", "poles, DC gain, stability, f(t)", /STABLE/.test(body) && /f\(t\)/.test(body) ? "Laplace solved" : body.slice(0, 200), /STABLE/.test(body) && /f\(t\)/.test(body));
 
   await page.goto(`${BASE}/app?tab=homework`, { waitUntil: "networkidle" });
   await page.getByText("Check My Homework").waitFor();
@@ -159,6 +161,16 @@ async function runViewport(browser, viewport, label) {
   body = await text(page);
   const homeworkReady = /Match|correct|within/i.test(body);
   record(`${label} homework`, "24 V / 6 Ω student answers", "numeric match against calculator", homeworkReady ? "homework graded" : body.slice(0, 240), homeworkReady);
+
+  await page.goto(`${BASE}/tools/rlc-resonance`, { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Solve resonance" }).click();
+  body = await text(page);
+  record(`${label} resonance tool`, "series 200 Ω, 50 mH, 200 µF", "f0, Q, BW verified", /f0 =/.test(body) && /Verified/.test(body) ? "resonance solved" : body.slice(0, 200), /f0 =/.test(body));
+
+  await page.goto(`${BASE}/tools/impedance`, { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Solve impedance network" }).click();
+  body = await text(page);
+  record(`${label} impedance tool`, "30+j40 and 10-j20 series", "|Z| and angle", /\|Z\| =/.test(body) ? "impedance solved" : body.slice(0, 200), /\|Z\| =/.test(body));
 
   await page.goto(`${BASE}/tools`, { waitUntil: "networkidle" });
   body = await text(page);

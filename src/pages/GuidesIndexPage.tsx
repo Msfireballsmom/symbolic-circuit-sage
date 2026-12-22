@@ -8,6 +8,9 @@ const GUIDES = [
   { to: "/guides/rlc-transients", title: "RLC transients", blurb: "Overdamped, critically damped, and underdamped responses." },
   { to: "/guides/bode-plots", title: "Bode plots", blurb: "RC filters and series RLC frequency response." },
   { to: "/guides/laplace-transforms", title: "Laplace transforms", blurb: "Partial fractions for distinct poles." },
+  { to: "/guides/ac-phasors", title: "AC phasors", blurb: "Impedance, phase, and AC power." },
+  { to: "/guides/rlc-resonance", title: "RLC resonance", blurb: "f0, Q, and bandwidth." },
+  { to: "/guides/thevenin", title: "Thévenin equivalents", blurb: "Vth, Rth, and Norton current." },
 ];
 
 export default function GuidesIndexPage() {

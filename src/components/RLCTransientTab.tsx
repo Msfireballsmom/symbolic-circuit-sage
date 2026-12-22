@@ -6,6 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { solveRLC, RLCInput, RLCResult } from "@/lib/circuit-solver";
 import { defaultRLCInput, suggestRLCFinalTime } from "@/lib/rlc-settling";
+import { solveResonance } from "@/lib/resonance";
 import { RLC_RESIDUAL_TOLERANCE } from "@/lib/rlc-verification";
 import StepDisplay from "./StepDisplay";
 import { Play, Waves } from "lucide-react";
@@ -261,6 +262,29 @@ const RLCTransientTab = () => {
                 <span className="text-xs text-muted-foreground">Damping</span>
                 <p className={`text-sm font-mono font-bold ${dampingColor}`}>{dampingLabel}</p>
               </div>
+              {(() => {
+                try {
+                  const resonance = solveResonance({ topology: input.topology, R: input.R, L: input.L, C: input.C });
+                  return (
+                    <>
+                      <div className="px-4 py-2 rounded-md bg-primary/10 border border-primary/30">
+                        <span className="text-xs text-muted-foreground">f₀</span>
+                        <p className="text-lg font-mono font-bold text-primary">{resonance.f0.toFixed(3)} Hz</p>
+                      </div>
+                      <div className="px-4 py-2 rounded-md bg-primary/10 border border-primary/30">
+                        <span className="text-xs text-muted-foreground">Q</span>
+                        <p className="text-lg font-mono font-bold text-primary">{resonance.q.toFixed(4)}</p>
+                      </div>
+                      <div className="px-4 py-2 rounded-md bg-primary/10 border border-primary/30">
+                        <span className="text-xs text-muted-foreground">BW</span>
+                        <p className="text-lg font-mono font-bold text-primary">{resonance.bandwidthHz.toFixed(3)} Hz</p>
+                      </div>
+                    </>
+                  );
+                } catch {
+                  return null;
+                }
+              })()}
             </div>
 
             {/* Equations */}
@@ -299,6 +323,18 @@ const RLCTransientTab = () => {
                 { label: 'α', value: `${result.alpha.toFixed(2)} Np/s` },
                 { label: 'ω0', value: `${result.omega0.toFixed(2)} rad/s` },
                 { label: 'Damping', value: dampingLabel },
+                ...(() => {
+                  try {
+                    const resonance = solveResonance({ topology: input.topology, R: input.R, L: input.L, C: input.C });
+                    return [
+                      { label: 'f0', value: `${resonance.f0.toPrecision(6)} Hz` },
+                      { label: 'Q', value: resonance.q.toPrecision(6) },
+                      { label: 'BW', value: `${resonance.bandwidthHz.toPrecision(6)} Hz` },
+                    ];
+                  } catch {
+                    return [];
+                  }
+                })(),
               ]}
             />
           </div>

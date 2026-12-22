@@ -45,6 +45,7 @@ describe("Circuit Sage can be installed as an app", () => {
     expect(html).toContain(
       'name="apple-mobile-web-app-capable" content="yes"',
     );
+    expect(html).toContain("Content-Security-Policy");
   });
 });
 

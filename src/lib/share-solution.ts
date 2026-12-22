@@ -27,8 +27,12 @@ export function encodeSharedSolution(data: SharedSolution): string {
 
 export function decodeSharedSolution(payload: string): SharedSolution | null {
   try {
+    if (payload.length > 12000) return null;
     const parsed = JSON.parse(decoder.decode(fromBase64Url(payload))) as SharedSolution;
-    if (!parsed || typeof parsed.title !== "string" || !Array.isArray(parsed.steps)) return null;
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+    if (Object.prototype.hasOwnProperty.call(parsed, "__proto__") || Object.prototype.hasOwnProperty.call(parsed, "prototype")) return null;
+    if (typeof parsed.title !== "string" || !Array.isArray(parsed.steps)) return null;
+    if (parsed.steps.length > 400) return null;
     return {
       title: parsed.title,
       steps: parsed.steps.map(String),

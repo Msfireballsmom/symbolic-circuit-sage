@@ -137,6 +137,14 @@ const ACPhasorTab = () => {
                 <span className="text-xs text-muted-foreground">PF</span>
                 <p className="text-sm font-mono font-bold text-success">{result.powerFactor.toFixed(4)}</p>
               </div>
+              <div className="px-3 py-2 rounded-md bg-primary/10 border border-primary/30">
+                <span className="text-xs text-muted-foreground">Q (Reactive)</span>
+                <p className="text-sm font-mono font-bold text-primary">{result.powerReactive.toFixed(2)} VAR</p>
+              </div>
+              <div className="px-3 py-2 rounded-md bg-primary/10 border border-primary/30">
+                <span className="text-xs text-muted-foreground">S (Apparent)</span>
+                <p className="text-sm font-mono font-bold text-primary">{result.powerApparent.toFixed(2)} VA</p>
+              </div>
             </div>
 
             <div className="grid sm:grid-cols-2 gap-4">
@@ -159,8 +167,13 @@ const ACPhasorTab = () => {
               verification="verified"
               title="AC Phasor"
               results={[
-                { label: 'Z', value: `${complexToString(result.impedance)} Ω` },
+                { label: '|Z|', value: `${complexMag(result.impedance).toFixed(4)} Ω` },
+                { label: '∠Z', value: `${complexAngle(result.impedance).toFixed(2)}°` },
                 { label: 'I', value: `${complexToString(result.current)} A` },
+                { label: 'P', value: `${result.powerReal.toFixed(4)} W` },
+                { label: 'Q', value: `${result.powerReactive.toFixed(4)} VAR` },
+                { label: 'S', value: `${result.powerApparent.toFixed(4)} VA` },
+                { label: 'pf', value: result.powerFactor.toFixed(4) },
               ]}
             />
           </div>
