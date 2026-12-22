@@ -202,7 +202,15 @@ const MeshAnalysisTab = () => {
           <MatrixDisplay G={result.matrix.R} I={result.matrix.V} labels={result.matrix.labels} />
           
           <div className="p-4 rounded-lg bg-card border border-border">
-            <StepDisplay steps={result.steps} verification="verified" />
+            <StepDisplay
+              steps={result.steps}
+              verification="verified"
+              title="Mesh Analysis"
+              results={[
+                ...result.meshCurrents.map(mc => ({ label: `i${mc.mesh}`, value: `${mc.current.toFixed(6)} A` })),
+                ...result.branchCurrents.map(bc => ({ label: `${bc.label} power`, value: `${bc.power.toFixed(6)} W` })),
+              ]}
+            />
           </div>
         </div>
       )}

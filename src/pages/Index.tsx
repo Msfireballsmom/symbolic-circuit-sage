@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import SolverHeader from "@/components/SolverHeader";
 import SiteFooter from "@/components/SiteFooter";
 import DCAnalysisTab from "@/components/DCAnalysisTab";
@@ -9,7 +10,7 @@ import SavedProblemsTab from "@/components/SavedProblemsTab";
 import TierGate from "@/components/TierGate";
 import TestModeBanner from "@/components/TestModeBanner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Zap, Timer, BookOpen, Activity, Bookmark, Camera, Crown, GitBranch, Waves, BarChart3, Sigma, Calculator, BookCheck } from "lucide-react";
+import { Zap, Timer, BookOpen, Activity, Bookmark, FileText, Crown, GitBranch, Waves, BarChart3, Sigma, Calculator, BookCheck } from "lucide-react";
 import MeshAnalysisTab from "@/components/MeshAnalysisTab";
 import ACPhasorTab from "@/components/ACPhasorTab";
 import BodePlotTab from "@/components/BodePlotTab";
@@ -27,8 +28,16 @@ const Tab = ({ label, children }: { label: string; children: React.ReactNode }) 
   </ErrorBoundary>
 );
 
+const TAB_IDS = ["dc", "mesh", "ac", "transient", "rlc", "bode", "laplace", "quick", "homework", "sage", "saved", "reference"] as const;
+
 const Index = () => {
-  const [activeTab, setActiveTab] = useState("dc");
+  const [searchParams] = useSearchParams();
+  const requested = searchParams.get("tab") ?? "dc";
+  const [activeTab, setActiveTab] = useState(TAB_IDS.includes(requested as typeof TAB_IDS[number]) ? requested : "dc");
+  useEffect(() => {
+    const next = searchParams.get("tab");
+    if (next && TAB_IDS.includes(next as typeof TAB_IDS[number])) setActiveTab(next);
+  }, [searchParams]);
   // A saved item opened from the Saved tab; the target tab mounts with it.
   const [dcLoad, setDcLoad] = useState<SavedDCComponent[] | undefined>();
   const [textLoad, setTextLoad] = useState<string | undefined>();
@@ -64,7 +73,7 @@ const Index = () => {
               <span className="text-primary glow-text"> tested scope</span>
             </h1>
             <p className="text-muted-foreground text-sm sm:text-base max-w-xl leading-relaxed">
-              Confirm circuit values and connections before solving. Verified paths include DC nodal, a row of meshes, series and parallel AC phasors, first-order transients, tested RLC cases, Bode samples, distinct-pole Laplace, quick calculators, and confirmed text. Photo upload, Fourier, and practice exams stay off until they can be checked the same way.
+              Confirm circuit values and connections before solving. Working solvers: DC nodal, a row of meshes, series and parallel AC phasors, first-order transients, tested RLC cases, Bode samples, distinct-pole Laplace, quick calculators, homework checks, and confirmed text. Every working solver is free and needs no account.
             </p>
           </div>
         </div>
@@ -115,7 +124,7 @@ const Index = () => {
               Homework
             </TabsTrigger>
             <TabsTrigger value="sage" className="gap-2 min-h-10 text-xs sm:text-sm data-[state=active]:bg-accent/10 data-[state=active]:text-accent">
-              <Camera className="w-4 h-4" />
+              <FileText className="w-4 h-4" />
               Snap & Solve
               {isLocked("sage") && <Crown className="w-3 h-3 text-primary/50" />}
             </TabsTrigger>

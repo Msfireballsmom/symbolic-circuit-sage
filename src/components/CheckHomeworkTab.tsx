@@ -317,7 +317,13 @@ const CheckHomeworkTab = () => {
             {steps && steps.length > 0 && (
               <div>
                 <h4 className="text-sm font-semibold text-foreground mb-2">Full Solution (Step-by-Step)</h4>
-                <StepDisplay steps={steps} defaultExpanded={!overallPass} />
+                <StepDisplay
+                  steps={steps}
+                  defaultExpanded={!overallPass}
+                  title="Homework check"
+                  verification="verified"
+                  results={comparison.map(c => ({ label: c.label, value: String(c.correctValue) }))}
+                />
               </div>
             )}
           </CardContent>

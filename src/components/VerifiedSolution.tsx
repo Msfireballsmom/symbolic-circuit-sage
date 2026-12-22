@@ -167,7 +167,15 @@ const VerifiedSolution = ({ parsed, onSolved }: { parsed: ParsedProblem; onSolve
                       ))}
                     </div>
                   )}
-                  <StepDisplay steps={result.steps} verification="verified" />
+                  <StepDisplay
+                    steps={result.steps}
+                    verification="verified"
+                    title={question.sourceText || "Confirmed text solution"}
+                    results={[
+                      ...(result.numeric !== undefined ? [{ label: question.kind, value: fmt(result.numeric, result.units) }] : []),
+                      ...Object.entries(result.extras ?? {}).map(([k, v]) => ({ label: k, value: fmt(v) })),
+                    ]}
+                  />
                   {result.assumptions.length > 0 && (
                     <div className="text-[11px] text-muted-foreground">
                       <span className="font-semibold text-foreground">Assumptions: </span>

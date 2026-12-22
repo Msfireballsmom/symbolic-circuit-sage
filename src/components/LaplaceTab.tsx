@@ -286,7 +286,18 @@ const LaplaceTab = () => {
           </div>
 
           <div className="p-4 rounded-lg bg-card border border-border">
-            <StepDisplay steps={result.steps} verification="verified" />
+            <StepDisplay
+              steps={result.steps}
+              verification="verified"
+              title="Laplace Transform"
+              results={[
+                { label: 'f(t)', value: result.timeDomainResponse },
+                { label: 'Stability', value: result.isStable ? 'BIBO stable' : 'not BIBO stable' },
+                ...(result.dcGain !== null ? [{ label: 'DC gain', value: result.dcGain.toFixed(4) }] : []),
+                ...result.poles.map((pole, index) => ({ label: `pole ${index + 1}`, value: `${pole.re.toFixed(4)}${Math.abs(pole.im) > 1e-10 ? ` ${pole.im >= 0 ? '+' : '-'} j${Math.abs(pole.im).toFixed(4)}` : ''}` })),
+                ...result.zeros.map((zero, index) => ({ label: `zero ${index + 1}`, value: `${zero.re.toFixed(4)}${Math.abs(zero.im) > 1e-10 ? ` ${zero.im >= 0 ? '+' : '-'} j${Math.abs(zero.im).toFixed(4)}` : ''}` })),
+              ]}
+            />
           </div>
         </div>
       )}

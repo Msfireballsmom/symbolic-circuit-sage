@@ -152,7 +152,15 @@ const TransientTab = () => {
           </div>
 
           <div className="p-4 rounded-lg bg-card border border-border">
-            <StepDisplay steps={result.steps} verification="verified" />
+            <StepDisplay
+              steps={result.steps}
+              verification="verified"
+              title="First-Order Transient"
+              results={[
+                { label: 'τ', value: `${result.tau.toExponential(3)} s` },
+                { label: 'Final value', value: `${result.finalValue.toFixed(4)} ${input.type === 'RC' ? 'V' : 'A'}` },
+              ]}
+            />
           </div>
         </div>
       )}

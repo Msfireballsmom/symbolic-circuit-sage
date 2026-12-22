@@ -1,7 +1,7 @@
 {
   "name": "Circuit Sage — Step-by-step circuit analysis",
   "short_name": "Circuit Sage",
-  "description": "Circuit Sage shows a result only after an independent check. Verified paths: DC nodal, a row of meshes, series and parallel AC phasors, first-order transients, tested RLC cases, Bode samples, distinct-pole Laplace, quick calculators, homework numeric checks, and confirmed text. Photo upload, Fourier, and practice exams stay off.",
+  "description": "Verified step-by-step circuit analysis for engineering students. Working solvers: DC nodal, mesh, AC phasors, first-order transients, tested RLC cases, Bode, Laplace, quick calculators, homework checks, and confirmed text.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

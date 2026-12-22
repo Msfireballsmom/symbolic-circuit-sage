@@ -19,10 +19,12 @@ const BodePlotTab = () => {
   const [fEnd, setFEnd] = useState('100000');
   const [points, setPoints] = useState<BodePoint[]>([]);
   const [steps, setSteps] = useState<string[]>([]);
+  const [fc, setFc] = useState<number | null>(null);
+  const [checkpoints, setCheckpoints] = useState<{ freq: number; magDb: number; phaseDeg: number }[]>([]);
   const [error, setError] = useState('');
 
   const solve = () => {
-    setError(''); setPoints([]); setSteps([]);
+    setError(''); setPoints([]); setSteps([]); setFc(null); setCheckpoints([]);
     let r: number, c: number, l: number, fs: number, fe: number;
     try {
       r = parseQuantity(R, 'Ω'); c = parseQuantity(C, 'F'); l = parseQuantity(L, 'H');
@@ -40,6 +42,8 @@ const BodePlotTab = () => {
       else if (filterType === 'rc_highpass') newSteps.push('Stopband rises near +20 dB/decade. Passband is near 0 dB.');
       else newSteps.push('The peak is at resonance. Values away from resonance fall off.');
       setPoints(solved.points);
+      setFc(solved.fc);
+      setCheckpoints(solved.checkpoints);
       setSteps(newSteps);
     } catch (e) { setError(e instanceof Error ? e.message : 'Answer withheld.'); }
   };
@@ -186,9 +190,37 @@ const BodePlotTab = () => {
         <div className="space-y-4 animate-slide-up">
           <div className="p-4 rounded-lg bg-card border border-border">
             {renderBodePlot()}
+            <div className="mt-4 overflow-x-auto">
+              <table className="w-full text-xs font-mono">
+                <thead>
+                  <tr className="border-b border-border text-muted-foreground">
+                    <th className="text-left py-1">f (Hz)</th>
+                    <th className="text-right py-1">|H| (dB)</th>
+                    <th className="text-right py-1">∠H (°)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {checkpoints.map(point => (
+                    <tr key={point.freq} className="border-b border-border/50">
+                      <td className="py-1">{point.freq.toPrecision(6)}</td>
+                      <td className="text-right py-1">{point.magDb.toFixed(3)}</td>
+                      <td className="text-right py-1">{point.phaseDeg.toFixed(3)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
           <div className="p-4 rounded-lg bg-card border border-border">
-            <StepDisplay steps={steps} verification="verified" />
+            <StepDisplay
+              steps={steps}
+              verification="verified"
+              title="Bode Plot"
+              results={[
+                ...(fc !== null ? [{ label: 'fc', value: `${fc.toPrecision(6)} Hz` }] : []),
+                ...checkpoints.map(point => ({ label: `${point.freq.toPrecision(6)} Hz`, value: `${point.magDb.toFixed(3)} dB, ${point.phaseDeg.toFixed(3)}°` })),
+              ]}
+            />
           </div>
         </div>
       )}

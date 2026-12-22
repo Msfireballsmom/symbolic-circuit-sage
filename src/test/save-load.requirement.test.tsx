@@ -24,9 +24,14 @@ afterEach(async () => {
   window.history.pushState({}, '', '/');
 });
 
+async function mountApp() {
+  window.history.pushState({}, '', '/app');
+  return mount(<App />);
+}
+
 describe('A saved circuit or problem can be opened again and solved', () => {
   it('A student saves a DC circuit, reopens it from Saved and gets the answer for the saved values', async () => {
-    await mount(<App />);
+    await mountApp();
     await type(field('R3 value'), '3000');
     await type(field('Name for the saved circuit'), 'Lab 2 divider');
     await click(button('Save circuit'));
@@ -46,7 +51,7 @@ describe('A saved circuit or problem can be opened again and solved', () => {
 
   it('A student saves problem text in Snap & Solve, reopens it and still gets a verified answer', async () => {
     const problem = 'Use nodal analysis. 12V source between node 1 and ground, R1 = 1kΩ between node 1 and node 2, R2 = 2kΩ between node 2 and ground';
-    await mount(<App />);
+    await mountApp();
     await openTab('Snap & Solve');
     await type(field<HTMLTextAreaElement>('Problem text'), problem);
     await click(button('Save problem'));
@@ -61,7 +66,7 @@ describe('A saved circuit or problem can be opened again and solved', () => {
   });
 
   it('A student cannot save a circuit that has a blank value', async () => {
-    await mount(<App />);
+    await mountApp();
     await type(field('R3 value'), '');
     await click(button('Save circuit'));
     expect(stored()).toHaveLength(0);
@@ -69,7 +74,7 @@ describe('A saved circuit or problem can be opened again and solved', () => {
   });
 
   it('A student deletes a saved item and it is gone after the list is reopened', async () => {
-    await mount(<App />);
+    await mountApp();
     await type(field('Name for the saved circuit'), 'Throwaway');
     await click(button('Save circuit'));
     await openTab('Saved');
@@ -86,7 +91,7 @@ describe('A saved circuit or problem can be opened again and solved', () => {
       { id: '2', title: 'Broken circuit', description: '', category: 'DC', kind: 'dc', savedAt: '2026-01-01T00:00:00.000Z', dcComponents: [{ type: 'resistor', value: 'abc', nodeA: 1, nodeB: 0 }] },
       'garbage',
     ]));
-    await mount(<App />);
+    await mountApp();
     await openTab('Saved');
     expect(text(activePanel())).toContain('Good note');
     expect(text(activePanel())).not.toContain('Broken circuit');

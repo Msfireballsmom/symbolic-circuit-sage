@@ -188,7 +188,7 @@ const CircuitSagePanel = ({ onNavigateToTab, initialText }: CircuitSagePanelProp
       const text = await file.text();
       setProblemText(text);
     } else {
-      setProblemText(''); setError('Coming Soon: PDF/DOCX parsing is disabled. Paste the problem text or upload a plain text file.');
+      setProblemText(''); setError('PDF and DOCX files are not read. Paste the problem text or upload a plain text file.');
     }
   };
 
@@ -253,13 +253,9 @@ const CircuitSagePanel = ({ onNavigateToTab, initialText }: CircuitSagePanelProp
             <Button onClick={handleSaveProblem} variant="outline" className="gap-2 text-xs" disabled={!problemText.trim()}>
               <Bookmark className="w-3.5 h-3.5" /> Save problem
             </Button>
-            <Button variant="outline" size="sm" className="gap-1 text-xs" disabled>
-              <Image className="w-3.5 h-3.5" /> Upload Image — Coming Soon / Unverified
-            </Button>
             <Button variant="ghost" size="sm" className="gap-1 text-xs" onClick={() => fileInputRef.current?.click()}>
               <Upload className="w-3.5 h-3.5" /> Upload .txt
             </Button>
-            <input ref={imageInputRef} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={handleImageUpload} />
             <input ref={fileInputRef} type="file" accept=".txt,.md,text/*" className="hidden" onChange={handleFileUpload} />
             {(problemText || uploadedImage) && (
               <Button variant="ghost" size="sm" className="gap-1 text-xs text-destructive" onClick={handleClear}>
@@ -267,7 +263,7 @@ const CircuitSagePanel = ({ onNavigateToTab, initialText }: CircuitSagePanelProp
               </Button>
             )}
           </div>
-          <p role="status" className="text-xs text-warning">{WORKFLOW_AVAILABILITY.photo.reason} PDF/DOCX parsing is Coming Soon; plain text input remains available.</p>
+          <p role="status" className="text-xs text-muted-foreground">Paste the problem text or upload a .txt file, then confirm the extracted netlist before solving.</p>
 
           {/* Quick Examples */}
           <div>
