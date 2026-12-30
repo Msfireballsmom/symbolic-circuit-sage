@@ -5,6 +5,14 @@ import { componentTagger } from "lovable-tagger";
 import { VitePWA } from "vite-plugin-pwa";
 import { SECURITY_HEADERS } from "./src/lib/security-headers";
 
+// Vite's React refresh needs an inline script on the dev server. Builds and preview keep the strict policy.
+const allowDevInlineScripts = (policy: string) =>
+  policy.replace("script-src 'self';", "script-src 'self' 'unsafe-inline';");
+
+const devHeaders = Object.fromEntries(
+  Object.entries(SECURITY_HEADERS).map(([name, value]) => [name, allowDevInlineScripts(value)]),
+);
+
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
   server: {
@@ -13,13 +21,14 @@ export default defineConfig(({ mode }) => ({
     hmr: {
       overlay: false,
     },
-    headers: SECURITY_HEADERS,
+    headers: devHeaders,
   },
   preview: {
     headers: SECURITY_HEADERS,
   },
   plugins: [
     react(),
+    { name: "dev-csp", apply: "serve" as const, transformIndexHtml: allowDevInlineScripts },
     VitePWA({
       registerType: "autoUpdate",
       injectRegister: null,
