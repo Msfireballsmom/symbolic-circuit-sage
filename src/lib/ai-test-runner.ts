@@ -1,3 +1,4 @@
+import { errorMessage } from '@/lib/utils';
 // AI-Generated Novel Problem Test Runner
 // Generates fresh circuit problems via AI, solves with deterministic engine, verifies with physics
 
@@ -7,7 +8,8 @@ import {
   solveCurrentDivider, solveThevenin, solvePower, solveDC,
   solveTransient, solveAC, solveRLC,
 } from './circuit-solver';
-import { solveMesh } from './mesh-solver';
+import { solveMesh, type MeshComponent } from './mesh-solver';
+import type { DCComponent } from './circuit-solver';
 import { solveLaplace } from './laplace-solver';
 import { solveFourier } from './fourier-solver';
 import { solveOpAmp } from './advanced-solvers';
@@ -58,7 +60,19 @@ function approx(actual: number, expected: number, tolerance = 0.05): boolean {
   return Math.abs((actual - expected) / expected) < tolerance;
 }
 
-async function fetchAIProblem(category: string): Promise<any> {
+/** What the generator sends back. Every field is checked before it is used. */
+interface AIProblem {
+  title?: string;
+  description?: string;
+  analysis_method: string;
+  parameters?: { numMeshes?: number };
+  components?: (DCComponent & MeshComponent)[];
+  difficulty?: string;
+  source_style?: string;
+  expected_answers?: AITestResult['expectedAnswers'];
+}
+
+async function fetchAIProblem(category: string): Promise<AIProblem> {
   const { data, error } = await supabase.functions.invoke('generate-test-problems', {
     body: { category },
   });
@@ -67,18 +81,18 @@ async function fetchAIProblem(category: string): Promise<any> {
   return data;
 }
 
-function solveProblem(problem: any): { results: { label: string; value: number }[]; steps: string[]; verified: boolean; verificationMethod: string } {
+function solveProblem(problem: AIProblem): { results: { label: string; value: number }[]; steps: string[]; verified: boolean; verificationMethod: string } {
   const method = problem.analysis_method;
   const params = problem.parameters || {};
   const components = problem.components || [];
 
   if (method !== 'dc_nodal' && method !== 'mesh') throw new Error(`Unsupported/unverified generated domain: ${method}. No default values or topology will be invented.`);
-  if (!components.length || components.some((c: any) => !['resistor', 'voltage_source', 'current_source'].includes(c.type) || !Number.isFinite(c.value))) throw new Error('Missing or unsupported generated circuit data.');
+  if (!components.length || components.some(c => !['resistor', 'voltage_source', 'current_source'].includes(c.type) || !Number.isFinite(c.value))) throw new Error('Missing or unsupported generated circuit data.');
   if (method === 'dc_nodal') {
     const r = solveDC(components);
     return { results: r.nodeVoltages.map(nv => ({ label: `V${nv.node}`, value: nv.voltage })), steps: r.steps, verified: r.powerBalance.balanced && r.residuals.every(check => check.pass), verificationMethod: 'Independent branch tableau + MNA, KCL and power residuals' };
   }
-  if (!Number.isInteger(params.numMeshes) || components.some((c: any) => !Array.isArray(c.meshes))) throw new Error('Missing explicit mesh count/membership.');
+  if (!Number.isInteger(params.numMeshes) || components.some(c => !Array.isArray(c.meshes))) throw new Error('Missing explicit mesh count/membership.');
   const r = solveMesh(params.numMeshes, components);
   return { results: r.meshCurrents.map(mc => ({ label: `i${mc.mesh}`, value: mc.current })), steps: r.steps, verified: true, verificationMethod: 'Mesh KVL plus an independent nodal row and branch tableau' };
 }
@@ -147,7 +161,7 @@ export async function runAITests(
         steps: allMatch ? solution.steps : [],
         durationMs: performance.now() - t0,
       };
-    } catch (e: any) {
+    } catch (e) {
       result = {
         id: testId,
         title: `${category} Problem`,
@@ -160,7 +174,7 @@ export async function runAITests(
         expectedAnswers: [],
         actualAnswers: [],
         verificationMethod: '',
-        error: e.message || String(e),
+        error: errorMessage(e),
         durationMs: performance.now() - t0,
       };
     }

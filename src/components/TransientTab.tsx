@@ -7,6 +7,8 @@ import { solveTransient, TransientInput, TransientResult } from "@/lib/circuit-s
 import StepDisplay from "./StepDisplay";
 import { Play, Timer } from "lucide-react";
 import { solveVerifiedTransient } from '@/lib/verified-transient';
+import { formatQuantity } from '@/lib/quantity';
+import { withNodeNames } from '@/lib/saved-problems';
 
 const TransientTab = () => {
   const [input, setInput] = useState<TransientInput>({
@@ -15,7 +17,7 @@ const TransientTab = () => {
     L_or_C: 0.001,
     Vs: 10,
     initialValue: 0,
-    tFinal: 0.01,
+    tFinal: 5,
   });
   const [result, setResult] = useState<TransientResult | null>(null);
   const [error, setError] = useState('');
@@ -75,8 +77,8 @@ const TransientTab = () => {
           {input.type === 'RC' ? 'v(t)' : 'i(t)'}
         </text>
         {/* Min/Max labels */}
-        <text x={pad - 4} y={H - pad + 3} className="fill-muted-foreground text-[9px] font-mono" textAnchor="end">{minV.toFixed(2)}</text>
-        <text x={pad - 4} y={pad + 4} className="fill-muted-foreground text-[9px] font-mono" textAnchor="end">{maxV.toFixed(2)}</text>
+        <text x={pad - 4} y={H - pad + 3} className="fill-muted-foreground text-[9px] font-mono" textAnchor="end">{Number(minV.toPrecision(3))}</text>
+        <text x={pad - 4} y={pad + 4} className="fill-muted-foreground text-[9px] font-mono" textAnchor="end">{Number(maxV.toPrecision(3))}</text>
       </svg>
     );
   };
@@ -93,7 +95,7 @@ const TransientTab = () => {
           <div>
             <Label className="text-xs text-muted-foreground">Circuit Type</Label>
             <Select value={input.type} onValueChange={(v) => update('type', v)}>
-              <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+              <SelectTrigger aria-label="Circuit Type" className="h-8 text-xs"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="RC">RC Circuit</SelectItem>
                 <SelectItem value="RL">RL Circuit</SelectItem>
@@ -102,23 +104,23 @@ const TransientTab = () => {
           </div>
           <div>
             <Label className="text-xs text-muted-foreground">R (Ω)</Label>
-            <Input aria-label="R (Ω)" type="number" value={input.R} onChange={e => update('R', e.target.value)} className="h-8 text-xs font-mono" />
+            <Input aria-label="R (Ω)" type="number" value={Number.isFinite(input.R) ? input.R : ''} onChange={e => update('R', e.target.value)} className="h-8 text-xs font-mono" />
           </div>
           <div>
             <Label className="text-xs text-muted-foreground">{input.type === 'RC' ? 'C (F)' : 'L (H)'}</Label>
-            <Input aria-label={`${input.type === 'RC' ? 'C (F)' : 'L (H)'}`} type="number" value={input.L_or_C} onChange={e => update('L_or_C', e.target.value)} className="h-8 text-xs font-mono" step="any" />
+            <Input aria-label={`${input.type === 'RC' ? 'C (F)' : 'L (H)'}`} type="number" value={Number.isFinite(input.L_or_C) ? input.L_or_C : ''} onChange={e => update('L_or_C', e.target.value)} className="h-8 text-xs font-mono" step="any" />
           </div>
           <div>
             <Label className="text-xs text-muted-foreground">V_source (V)</Label>
-            <Input aria-label="V_source (V)" type="number" value={input.Vs} onChange={e => update('Vs', e.target.value)} className="h-8 text-xs font-mono" />
+            <Input aria-label="V_source (V)" type="number" value={Number.isFinite(input.Vs) ? input.Vs : ''} onChange={e => update('Vs', e.target.value)} className="h-8 text-xs font-mono" />
           </div>
           <div>
             <Label className="text-xs text-muted-foreground">{input.type === 'RC' ? 'v(0⁺)' : 'i(0⁺)'}</Label>
-            <Input aria-label={`${input.type === 'RC' ? 'v(0⁺)' : 'i(0⁺)'}`} type="number" value={input.initialValue} onChange={e => update('initialValue', e.target.value)} className="h-8 text-xs font-mono" />
+            <Input aria-label={`${input.type === 'RC' ? 'v(0⁺)' : 'i(0⁺)'}`} type="number" value={Number.isFinite(input.initialValue) ? input.initialValue : ''} onChange={e => update('initialValue', e.target.value)} className="h-8 text-xs font-mono" />
           </div>
           <div>
             <Label className="text-xs text-muted-foreground">t_final (s)</Label>
-            <Input aria-label="t_final (s)" type="number" value={input.tFinal} onChange={e => update('tFinal', e.target.value)} className="h-8 text-xs font-mono" step="any" />
+            <Input aria-label="t_final (s)" type="number" value={Number.isFinite(input.tFinal) ? input.tFinal : ''} onChange={e => update('tFinal', e.target.value)} className="h-8 text-xs font-mono" step="any" />
           </div>
         </div>
 
@@ -135,11 +137,11 @@ const TransientTab = () => {
             <div className="flex flex-wrap gap-4 mb-4">
               <div className="px-4 py-2 rounded-md bg-primary/10 border border-primary/30">
                 <span className="text-xs text-muted-foreground">Time Constant τ</span>
-                <p className="text-lg font-mono font-bold text-primary glow-text">{result.tau.toExponential(3)} s</p>
+                <p className="text-lg font-mono font-bold text-primary glow-text">{formatQuantity(result.tau, 's')}</p>
               </div>
               <div className="px-4 py-2 rounded-md bg-accent/10 border border-accent/30">
                 <span className="text-xs text-muted-foreground">Final Value</span>
-                <p className="text-lg font-mono font-bold text-accent">{result.finalValue.toFixed(4)} {input.type === 'RC' ? 'V' : 'A'}</p>
+                <p className="text-lg font-mono font-bold text-accent">{formatQuantity(result.finalValue, input.type === 'RC' ? 'V' : 'A')}</p>
               </div>
             </div>
 
@@ -153,12 +155,12 @@ const TransientTab = () => {
 
           <div className="p-4 rounded-lg bg-card border border-border">
             <StepDisplay
-              steps={result.steps}
+              steps={result.steps.map(withNodeNames)}
               verification="verified"
               title="First-Order Transient"
               results={[
-                { label: 'τ', value: `${result.tau.toExponential(3)} s` },
-                { label: 'Final value', value: `${result.finalValue.toFixed(4)} ${input.type === 'RC' ? 'V' : 'A'}` },
+                { label: 'τ', value: formatQuantity(result.tau, 's') },
+                { label: 'Final value', value: formatQuantity(result.finalValue, input.type === 'RC' ? 'V' : 'A') },
               ]}
             />
           </div>

@@ -148,7 +148,7 @@ const BodePlotTab = () => {
           <div>
             <Label className="text-xs text-muted-foreground">Filter Type</Label>
             <Select value={filterType} onValueChange={v => setFilterType(v as FilterType)}>
-              <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+              <SelectTrigger aria-label="Filter Type" className="h-8 text-xs"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="rc_lowpass">RC Low-Pass</SelectItem>
                 <SelectItem value="rc_highpass">RC High-Pass</SelectItem>

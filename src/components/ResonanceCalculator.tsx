@@ -32,7 +32,7 @@ export default function ResonanceCalculator() {
         <div>
           <Label className="text-xs text-muted-foreground">Topology</Label>
           <Select value={topology} onValueChange={value => { setTopology(value as "series" | "parallel"); setResult(null); }}>
-            <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+            <SelectTrigger aria-label="Topology" className="h-8 text-xs"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="series">Series</SelectItem>
               <SelectItem value="parallel">Parallel</SelectItem>

@@ -1,3 +1,4 @@
+import { errorMessage } from '@/lib/utils';
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,7 +11,7 @@ import { NodeVoltageGraph } from "./ResultGraph";
 import NetlistSketch from "./NetlistSketch";
 import { Plus, Trash2, Play, Zap, Bookmark } from "lucide-react";
 import { formatQuantity } from "@/lib/quantity";
-import { addSaved, componentName, describeDCComponents, SAVED_TITLE_MAX, withComponentNames, type SavedDCComponent } from "@/lib/saved-problems";
+import { addSaved, componentName, componentWarnings, describeDCComponents, SAVED_TITLE_MAX, withComponentNames, type SavedDCComponent } from "@/lib/saved-problems";
 import { useToast } from "@/components/ui/use-toast";
 
 type EditableComponent = DCComponent & { id: string };
@@ -72,8 +73,8 @@ const DCAnalysisTab = ({ initialComponents }: { initialComponents?: SavedDCCompo
       setError('');
       const r = solveDC(components);
       setResult(r);
-    } catch (e: any) {
-      setError(e.message);
+    } catch (e) {
+      setError(errorMessage(e));
       setResult(null);
     }
   };
@@ -157,6 +158,11 @@ const DCAnalysisTab = ({ initialComponents }: { initialComponents?: SavedDCCompo
 
       {result && (
         <div className="space-y-4 animate-slide-up">
+          {componentWarnings(components).length > 0 && (
+            <div role="status" className="p-3 rounded-lg bg-warning/10 border border-warning/30 text-warning text-sm space-y-1">
+              {componentWarnings(components).map(text => <p key={text}>{text}</p>)}
+            </div>
+          )}
           <div className="p-4 rounded-lg bg-card border border-border">
             <h3 className="text-sm font-semibold text-foreground mb-3">Node Voltages</h3>
             <div className="flex flex-wrap gap-3">

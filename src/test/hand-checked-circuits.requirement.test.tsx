@@ -59,9 +59,9 @@ describe('DC answers match hand calculations', () => {
 
 describe('Broken or unsupported circuits are refused instead of answered', () => {
   const refused: [string, SavedDCComponent[], RegExp][] = [
-    ['a resistor that is not connected to the rest of the circuit', [V(12, 1, 0), R(1000, 1, 2), R(2000, 2, 0), R(500, 3, 4)], /n3 has no direct-current path to ground — it floats/],
+    ['a resistor that is not connected to the rest of the circuit', [V(12, 1, 0), R(1000, 1, 2), R(2000, 2, 0), R(500, 3, 4)], /Node 3 has no direct-current path to ground — it floats/],
     ['a circuit with no ground connection', [V(12, 1, 2), R(10, 1, 2)], /floats/],
-    ['a blank component value', [V(12, 1, 0), R(NaN, 1, 0)], /missing\/invalid value/],
+    ['a blank component value', [V(12, 1, 0), R(NaN, 1, 0)], /R2 needs a value/],
     ['a negative resistance', [V(12, 1, 0), R(-5, 1, 0)], /negative resistance/],
     ['a zero-ohm resistor across a voltage source', [V(12, 1, 0), R(0, 1, 0)], /singular/],
     ['two different voltage sources across the same nodes', [V(12, 1, 0), V(5, 1, 0), R(10, 1, 0)], /voltage-source loop/],

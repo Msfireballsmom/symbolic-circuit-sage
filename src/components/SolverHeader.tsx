@@ -1,10 +1,11 @@
 import { Zap, LogOut, Crown } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, NavLink, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import SolveCounter from "@/components/SolveCounter";
 import { TIERS, TierKey } from "@/lib/tier-config";
 import { AUTH_ENABLED } from "@/lib/feature-flags";
+import { SOLVER_PATH } from "@/lib/site-config";
 
 const TIER_LABELS: Record<string, string> = {
   basic: "BASIC",
@@ -12,6 +13,13 @@ const TIER_LABELS: Record<string, string> = {
   pro: "PRO",
   team: "TEAM",
 };
+
+const NAV = [
+  { to: SOLVER_PATH, label: "Solvers" },
+  { to: "/tools", label: "Free tools" },
+  { to: "/guides", label: "Guides" },
+  { to: "/contact", label: "Contact" },
+];
 
 const SolverHeader = () => {
   const { user, profile, subscription, signOut } = useAuth();
@@ -23,24 +31,34 @@ const SolverHeader = () => {
 
   return (
     <header className="border-b border-border bg-card/50 backdrop-blur-sm sticky top-0 z-50">
-      <div className="container flex items-center justify-between h-16 px-4">
+      <div className="container flex flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 py-3">
         <Link to="/" className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-lg bg-primary/10 border border-primary/30 flex items-center justify-center glow-primary">
             <Zap className="w-5 h-5 text-primary" />
           </div>
           <div>
-            <h1 className="text-lg font-bold tracking-tight text-foreground">
+            <p className="text-lg font-bold leading-6 tracking-tight text-foreground">
               Circuit <span className="text-primary glow-text">Sage</span>
-            </h1>
+            </p>
             <p className="text-xs text-muted-foreground -mt-0.5">Step-by-step circuit analysis</p>
           </div>
         </Link>
 
-        <div className="flex items-center gap-3">
-          <div className="hidden sm:flex items-center gap-2 text-xs text-muted-foreground font-mono">
-            <span className="w-2 h-2 rounded-full bg-success animate-pulse-glow" />
-            Engine Ready
-          </div>
+        <nav aria-label="Main" className="order-last w-full sm:order-none sm:w-auto sm:ml-auto flex flex-wrap gap-1">
+          {NAV.map(item => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              className={({ isActive }) =>
+                `inline-flex min-h-9 items-center rounded-md px-2.5 text-sm transition-colors ${isActive ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground"}`
+              }
+            >
+              {item.label}
+            </NavLink>
+          ))}
+        </nav>
+
+        <div className="flex items-center gap-3 empty:hidden">
 
           <SolveCounter />
 

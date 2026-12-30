@@ -300,7 +300,7 @@ export function solveLaplace(input: LaplaceInput): LaplaceResult {
   steps.push(`STEP ${degDen === 2 ? '6' : '5'}: Partial fraction expansion`);
   
   // For the input response, multiply by 1/s for step
-  let responseNum = [...numerator];
+  const responseNum = [...numerator];
   let responseDen = [...denominator];
   
   if (inputType === 'step') {

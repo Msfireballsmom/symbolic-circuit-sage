@@ -33,7 +33,7 @@ For diodes: note if ideal or specify the model (forward voltage drop, etc.).
 For transistors: note type (NPN/PNP or NMOS/PMOS) and operating region if specified.
 For dependent sources: specify the controlling variable and gain.`;
 
-    const userContent: any[] = [];
+    const userContent: ({ type: "text"; text: string } | { type: "image_url"; image_url: { url: string } })[] = [];
     
     if (imageBase64) {
       userContent.push({

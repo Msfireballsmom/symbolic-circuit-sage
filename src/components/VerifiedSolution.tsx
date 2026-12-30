@@ -13,6 +13,7 @@ import type { ParsedProblem } from "@/lib/problem-parser";
 import type { AnalysisRequest } from "@/lib/circuit-model";
 import { requireIndependentAgreement } from '@/lib/independent-dc';
 import { guardAnswer } from '@/lib/answer-guard';
+import { withNodeNames } from '@/lib/saved-problems';
 
 interface Answer {
   question: AnalysisRequest;
@@ -109,7 +110,7 @@ const VerifiedSolution = ({ parsed, onSolved }: { parsed: ParsedProblem; onSolve
             </p>
             {check.blocking.map((issue, i) => (
               <p key={i} className="text-xs text-destructive/90">
-                {issue.message}{issue.fix ? ` — ${issue.fix}` : ""}
+                {withNodeNames(`${issue.message}${issue.fix ? ` — ${issue.fix}` : ''}`)}
               </p>
             ))}
           </div>
@@ -122,7 +123,7 @@ const VerifiedSolution = ({ parsed, onSolved }: { parsed: ParsedProblem; onSolve
             </p>
             {check.warnings.map((issue, i) => (
               <p key={i} className="text-xs text-warning/90">
-                {issue.message}{issue.fix ? ` — ${issue.fix}` : ""}
+                {withNodeNames(`${issue.message}${issue.fix ? ` — ${issue.fix}` : ''}`)}
               </p>
             ))}
           </div>
@@ -150,7 +151,7 @@ const VerifiedSolution = ({ parsed, onSolved }: { parsed: ParsedProblem; onSolve
           <div key={i} className="rounded-md border border-border overflow-hidden">
             <div className="px-3 py-2 bg-muted/50 border-b border-border flex items-center gap-2">
               <Badge variant="outline" className="text-[9px] uppercase">{question.kind}</Badge>
-              <span className="text-xs text-foreground">{question.sourceText}</span>
+              <span className="text-xs text-foreground">{withNodeNames(question.sourceText ?? '')}</span>
             </div>
             <div className="p-3 space-y-3">
               {result && allVerified ? (
@@ -168,9 +169,9 @@ const VerifiedSolution = ({ parsed, onSolved }: { parsed: ParsedProblem; onSolve
                     </div>
                   )}
                   <StepDisplay
-                    steps={result.steps}
+                    steps={result.steps.map(withNodeNames)}
                     verification="verified"
-                    title={question.sourceText || "Confirmed text solution"}
+                    title={withNodeNames(question.sourceText || "Confirmed text solution")}
                     results={[
                       ...(result.numeric !== undefined ? [{ label: question.kind, value: fmt(result.numeric, result.units) }] : []),
                       ...Object.entries(result.extras ?? {}).map(([k, v]) => ({ label: k, value: fmt(v) })),
@@ -185,7 +186,7 @@ const VerifiedSolution = ({ parsed, onSolved }: { parsed: ParsedProblem; onSolve
                 </>
               ) : (
                 <div className="text-xs text-warning">
-                  <p>{error?.message ?? 'Answer withheld because the complete solve or physical verification did not pass.'}</p>
+                  <p>{error ? withNodeNames(error.message) : 'Answer withheld because the complete solve or physical verification did not pass.'}</p>
                   {error?.remedy && <p className="text-muted-foreground mt-1">{error.remedy}</p>}
                 </div>
               )}

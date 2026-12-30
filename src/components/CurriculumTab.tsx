@@ -566,7 +566,7 @@ const CurriculumTab = () => {
   const toggle = (week: number) => {
     setOpenWeeks(prev => {
       const next = new Set(prev);
-      next.has(week) ? next.delete(week) : next.add(week);
+      if (!next.delete(week)) next.add(week);
       return next;
     });
   };

@@ -1,3 +1,4 @@
+import { errorMessage } from '@/lib/utils';
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -67,8 +68,8 @@ const LaplaceTab = () => {
       }
       const input: LaplaceInput = { numerator, denominator, inputType };
       setResult(solveLaplace(input));
-    } catch (e: any) {
-      setError(e.message);
+    } catch (e) {
+      setError(errorMessage(e));
       setResult(null);
     }
   };
@@ -186,7 +187,7 @@ const LaplaceTab = () => {
           <div className="w-48">
             <Label className="text-xs text-muted-foreground">Response Type</Label>
             <Select value={inputType} onValueChange={v => setInputType(v as 'impulse' | 'step')}>
-              <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+              <SelectTrigger aria-label="Response Type" className="h-8 text-xs"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="impulse">Impulse Response</SelectItem>
                 <SelectItem value="step">Step Response</SelectItem>

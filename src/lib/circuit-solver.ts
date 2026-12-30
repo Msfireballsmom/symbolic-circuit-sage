@@ -3,6 +3,8 @@ import { solveDCOperatingPoint, solveQuestion, powerBalance, verifyKCL } from ".
 import { requireIndependentAgreement } from "./independent-dc";
 import { assertPhasorPhysics } from "./independent-ac";
 import { preflight } from "./preflight";
+import { formatQuantity } from "./quantity";
+import { componentName } from "./saved-problems";
 // Circuit Analysis Engine - Core mathematical operations
 
 // ============ MATRIX OPERATIONS ============
@@ -60,9 +62,12 @@ export interface DCResult {
 
 export function solveDC(components: DCComponent[]): DCResult {
   if (!components.length) throw new Error('No circuit components supplied.');
-  for (const c of components) {
-    if (!Number.isInteger(c.nodeA) || !Number.isInteger(c.nodeB) || c.nodeA < 0 || c.nodeB < 0) throw new Error('Node IDs must be nonnegative integers.');
-  }
+  components.forEach((c, i) => {
+    const name = componentName(c.type, i);
+    if (!Number.isFinite(c.value)) throw new Error(`${name} needs a value.`);
+    if (c.type === 'resistor' && c.value < 0) throw new Error(`${name} has a negative resistance. Enter 0 Ω or more.`);
+    if (!Number.isInteger(c.nodeA) || !Number.isInteger(c.nodeB) || c.nodeA < 0 || c.nodeB < 0) throw new Error(`${name} needs a whole-number node (0 or higher) at both ends.`);
+  });
   const { model } = buildCircuitModel({
     components: components.map((c, i) => ({ type: c.type, value: c.value, nodeA: c.nodeA, nodeB: c.nodeB, label: `${c.type}_${i + 1}` })),
     method: 'dc_nodal', rawText: '', findWhat: ['all'], confidence: 1, warnings: [],
@@ -118,9 +123,25 @@ export interface TransientResult {
   steps: string[];
 }
 
+/** x(t) = final + (initial − final)·e^(−t/τ), worked out and with zero terms dropped. */
+export function firstOrderEquation(name: string, final: number, initial: number, tau: number): string {
+  const change = initial - final;
+  if (change === 0) return `${name} = ${formatQuantity(final)}`;
+  const exponent = tau === 1 ? 'e^(−t)' : `e^(−t/${formatQuantity(tau)})`;
+  const size = Math.abs(change) === 1 ? exponent : `${formatQuantity(Math.abs(change))}·${exponent}`;
+  if (final === 0) return `${name} = ${change < 0 ? '−' : ''}${size}`;
+  return `${name} = ${formatQuantity(final)} ${change < 0 ? '−' : '+'} ${size}`;
+}
+
 export function solveTransient(input: TransientInput): TransientResult {
   const { type, R, L_or_C, Vs, initialValue, tFinal } = input;
-  if (![R, L_or_C, Vs, initialValue, tFinal].every(Number.isFinite) || R <= 0 || L_or_C <= 0 || tFinal <= 0) throw new Error('Transient requires finite values, positive R, storage and time.');
+  const storage = type === 'RC' ? 'C' : 'L';
+  for (const [name, value] of [['R', R], [storage, L_or_C], ['V_source', Vs], [type === 'RC' ? 'v(0⁺)' : 'i(0⁺)', initialValue], ['t_final', tFinal]] as const) {
+    if (!Number.isFinite(value)) throw new Error(`${name} needs a value.`);
+  }
+  for (const [name, value] of [['R', R], [storage, L_or_C], ['t_final', tFinal]] as const) {
+    if (value <= 0) throw new Error(`${name} needs to be greater than 0.`);
+  }
   const steps: string[] = [];
   
   let tau: number;
@@ -133,29 +154,29 @@ export function solveTransient(input: TransientInput): TransientResult {
     finalValue = Vs;
     const V0 = initialValue;
     steps.push(`Circuit type: RC (First-Order)`);
-    steps.push(`Time constant: τ = RC = ${R} × ${L_or_C} = ${tau.toExponential(3)}s`);
+    steps.push(`Time constant: τ = RC = ${R} × ${L_or_C} = ${formatQuantity(tau, 's')}`);
     steps.push(`Initial condition: v(0⁺) = ${V0}V`);
     steps.push(`Final value: v(∞) = ${Vs}V`);
     steps.push(`General solution: v(t) = v(∞) + [v(0⁺) - v(∞)]e^(-t/τ)`);
-    equation = `v(t) = ${Vs} + (${V0} - ${Vs})e^(-t/${tau.toExponential(3)})`;
-    steps.push(`v(t) = ${equation}`);
+    equation = firstOrderEquation('v(t)', Vs, V0, tau);
+    steps.push(equation);
     fn = (t: number) => Vs + (V0 - Vs) * Math.exp(-t / tau);
   } else {
     tau = L_or_C / R;
     finalValue = Vs / R;
     const I0 = initialValue;
     steps.push(`Circuit type: RL (First-Order)`);
-    steps.push(`Time constant: τ = L/R = ${L_or_C} / ${R} = ${tau.toExponential(3)}s`);
+    steps.push(`Time constant: τ = L/R = ${L_or_C} / ${R} = ${formatQuantity(tau, 's')}`);
     steps.push(`Initial condition: i(0⁺) = ${I0}A`);
-    steps.push(`Final value: i(∞) = Vs/R = ${Vs}/${R} = ${finalValue.toFixed(4)}A`);
+    steps.push(`Final value: i(∞) = Vs/R = ${Vs}/${R} = ${formatQuantity(finalValue, 'A')}`);
     steps.push(`General solution: i(t) = i(∞) + [i(0⁺) - i(∞)]e^(-t/τ)`);
-    equation = `i(t) = ${finalValue.toFixed(4)} + (${I0} - ${finalValue.toFixed(4)})e^(-t/${tau.toExponential(3)})`;
-    steps.push(`i(t) = ${equation}`);
+    equation = firstOrderEquation('i(t)', finalValue, I0, tau);
+    steps.push(equation);
     fn = (t: number) => finalValue + (I0 - finalValue) * Math.exp(-t / tau);
   }
 
-  steps.push(`At t = τ: response reaches 63.2% of final value`);
-  steps.push(`At t = 5τ: response is within 0.67% of final value (considered steady-state)`);
+  steps.push(`At t = τ: response has covered 63.2% of the way from its initial to its final value`);
+  steps.push(`At t = 5τ: 0.67% of that change is left (considered steady-state)`);
 
   const numPoints = 200;
   const points = Array.from({ length: numPoints + 1 }, (_, i) => {
@@ -234,7 +255,12 @@ export interface ACResult {
 
 export function solveAC(input: ACInput): ACResult {
   if (input.config !== 'series' && input.config !== 'parallel') throw new Error('AC configuration must be series or parallel.');
-  if (![input.Vm, input.phase, input.frequency, input.R, input.L, input.C].every(Number.isFinite) || input.frequency <= 0 || input.R <= 0 || input.L < 0 || input.C < 0) throw new Error('Invalid AC parameters.');
+  if (![input.Vm, input.phase, input.frequency, input.R, input.L, input.C].every(Number.isFinite) || input.frequency <= 0 || input.R <= 0 || input.L < 0 || input.C < 0) {
+    const fields = [['Vm', input.Vm], ['Phase', input.phase], ['Frequency', input.frequency], ['R', input.R], ['L', input.L], ['C', input.C]] as const;
+    const empty = fields.find(([, value]) => !Number.isFinite(value));
+    if (empty) throw new Error(`${empty[0]} needs a value.`);
+    throw new Error('Frequency and R need to be greater than 0, and L and C cannot be negative.');
+  }
   const { Vm, phase, frequency, R, L, C, config } = input;
   const w = 2 * Math.PI * frequency;
   const steps: string[] = [];
@@ -619,8 +645,8 @@ export function solveRLC(input: RLCInput): RLCResult {
   const steps: string[] = [];
 
   // --- Step 1: Compute α and ω₀ ---
-  let alpha: number, omega0: number;
-  omega0 = 1 / Math.sqrt(L * C);
+  let alpha: number;
+  const omega0 = 1 / Math.sqrt(L * C);
 
   if (topology === 'series') {
     alpha = R / (2 * L);
@@ -692,9 +718,6 @@ export function solveRLC(input: RLCInput): RLCResult {
   steps.push(`di_L/dt(0⁺) = ${diL0.toFixed(4)} A/s`);
 
   // --- Step 5: Build time-domain solutions ---
-  let fnVC: (t: number) => number;
-  let fnIL: (t: number) => number;
-  let eqVC: string, eqIL: string;
 
   const buildSolution = (x0: number, dx0: number, xss: number) => {
     // Returns {fn, eq} for x(t) = xss + transient
@@ -732,10 +755,10 @@ export function solveRLC(input: RLCInput): RLCResult {
 
   const solVC = buildSolution(vC0, dvC0, vCss);
   const solIL = buildSolution(iL0, diL0, iLss);
-  fnVC = solVC.fn;
-  fnIL = solIL.fn;
-  eqVC = solVC.eq;
-  eqIL = solIL.eq;
+  const fnVC = solVC.fn;
+  const fnIL = solIL.fn;
+  const eqVC = solVC.eq;
+  const eqIL = solIL.eq;
 
   steps.push(``);
   if (dampingType === 'overdamped') {

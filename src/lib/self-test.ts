@@ -1,3 +1,4 @@
+import { errorMessage } from '@/lib/utils';
 // ============ SELF-TEST ENGINE ============
 // Runs every solver with known problems and verifies answers
 
@@ -462,14 +463,14 @@ export async function runAllTests(
         steps,
         durationMs: performance.now() - t0,
       };
-    } catch (e: any) {
+    } catch (e) {
       result = {
         id: test.id, name: test.name, category: test.category,
         status: 'error',
         problem: test.problem,
         expectedAnswer: test.expectedAnswer,
         actualAnswer: '',
-        error: e.message || String(e),
+        error: errorMessage(e),
         durationMs: performance.now() - t0,
       };
     }

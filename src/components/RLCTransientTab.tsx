@@ -1,3 +1,4 @@
+import { errorMessage } from '@/lib/utils';
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -47,8 +48,8 @@ const RLCTransientTab = () => {
       const solved = solveRLC(inp);
       if (!solved.verification.physicalOk) throw new Error('Physical residuals did not pass. Answer withheld.');
       setResult(solved);
-    } catch (e: any) {
-      setError(e.message);
+    } catch (e) {
+      setError(errorMessage(e));
       setResult(null);
     }
   };
@@ -122,7 +123,7 @@ const RLCTransientTab = () => {
           <div>
             <Label className="text-xs text-muted-foreground">Topology</Label>
             <Select value={input.topology} onValueChange={v => update('topology', v)}>
-              <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+              <SelectTrigger aria-label="Topology" className="h-8 text-xs"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="series">Series RLC</SelectItem>
                 <SelectItem value="parallel">Parallel RLC</SelectItem>
@@ -132,7 +133,7 @@ const RLCTransientTab = () => {
           <div>
             <Label className="text-xs text-muted-foreground">Excitation</Label>
             <Select value={input.excitation} onValueChange={v => update('excitation', v)}>
-              <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+              <SelectTrigger aria-label="Excitation" className="h-8 text-xs"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="natural">Natural (source-free)</SelectItem>
                 <SelectItem value="step">Step Input</SelectItem>
@@ -141,20 +142,20 @@ const RLCTransientTab = () => {
           </div>
           <div>
             <Label className="text-xs text-muted-foreground">R (Ω)</Label>
-            <Input aria-label="R (Ω)" type="number" value={input.R} onChange={e => update('R', e.target.value)} className="h-8 text-xs font-mono" />
+            <Input aria-label="R (Ω)" type="number" value={Number.isFinite(input.R) ? input.R : ''} onChange={e => update('R', e.target.value)} className="h-8 text-xs font-mono" />
           </div>
           <div>
             <Label className="text-xs text-muted-foreground">L (H)</Label>
-            <Input aria-label="L (H)" type="number" value={input.L} onChange={e => update('L', e.target.value)} className="h-8 text-xs font-mono" step="any" />
+            <Input aria-label="L (H)" type="number" value={Number.isFinite(input.L) ? input.L : ''} onChange={e => update('L', e.target.value)} className="h-8 text-xs font-mono" step="any" />
           </div>
           <div>
             <Label className="text-xs text-muted-foreground">C (F)</Label>
-            <Input aria-label="C (F)" type="number" value={input.C} onChange={e => update('C', e.target.value)} className="h-8 text-xs font-mono" step="any" />
+            <Input aria-label="C (F)" type="number" value={Number.isFinite(input.C) ? input.C : ''} onChange={e => update('C', e.target.value)} className="h-8 text-xs font-mono" step="any" />
           </div>
           {input.excitation === 'step' && (
             <div>
               <Label className="text-xs text-muted-foreground">V_source (V)</Label>
-              <Input aria-label="V_source (V)" type="number" value={input.Vs} onChange={e => update('Vs', e.target.value)} className="h-8 text-xs font-mono" />
+              <Input aria-label="V_source (V)" type="number" value={Number.isFinite(input.Vs) ? input.Vs : ''} onChange={e => update('Vs', e.target.value)} className="h-8 text-xs font-mono" />
             </div>
           )}
         </div>
@@ -172,11 +173,11 @@ const RLCTransientTab = () => {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <Label className="text-xs text-muted-foreground">v_C(0⁺) (V)</Label>
-                <Input aria-label="v_C(0⁺) (V)" type="number" value={input.vC0} onChange={e => update('vC0', e.target.value)} className="h-8 text-xs font-mono" />
+                <Input aria-label="v_C(0⁺) (V)" type="number" value={Number.isFinite(input.vC0) ? input.vC0 : ''} onChange={e => update('vC0', e.target.value)} className="h-8 text-xs font-mono" />
               </div>
               <div>
                 <Label className="text-xs text-muted-foreground">i_L(0⁺) (A)</Label>
-                <Input aria-label="i_L(0⁺) (A)" type="number" value={input.iL0} onChange={e => update('iL0', e.target.value)} className="h-8 text-xs font-mono" />
+                <Input aria-label="i_L(0⁺) (A)" type="number" value={Number.isFinite(input.iL0) ? input.iL0 : ''} onChange={e => update('iL0', e.target.value)} className="h-8 text-xs font-mono" />
               </div>
             </div>
           )}

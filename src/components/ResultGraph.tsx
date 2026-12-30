@@ -21,12 +21,12 @@ export const ResponseGraph = ({ data, xLabel = 'Time (s)', yLabel = 'Value', col
           <XAxis 
             dataKey="t" 
             tick={{ fontSize: 10, fill: 'hsl(215, 12%, 50%)' }}
-            tickFormatter={(v: number) => v < 0.01 ? v.toExponential(1) : v.toFixed(3)}
+            tickFormatter={(v: number) => v === 0 ? '0' : v < 0.001 ? v.toExponential(1) : String(Number(v.toPrecision(3)))}
             label={{ value: xLabel, position: 'insideBottom', offset: -2, style: { fontSize: 10, fill: 'hsl(215, 12%, 50%)' } }}
           />
           <YAxis 
             tick={{ fontSize: 10, fill: 'hsl(215, 12%, 50%)' }}
-            tickFormatter={(v: number) => Math.abs(v) < 0.01 ? v.toExponential(1) : v.toFixed(2)}
+            tickFormatter={(v: number) => v === 0 ? '0' : Math.abs(v) < 0.001 ? v.toExponential(1) : String(Number(v.toPrecision(3)))}
             label={{ value: yLabel, angle: -90, position: 'insideLeft', style: { fontSize: 10, fill: 'hsl(215, 12%, 50%)' } }}
           />
           <Tooltip
@@ -38,7 +38,7 @@ export const ResponseGraph = ({ data, xLabel = 'Time (s)', yLabel = 'Value', col
               fontFamily: 'JetBrains Mono, monospace' 
             }}
             formatter={(value: number) => [value.toFixed(6), yLabel]}
-            labelFormatter={(label: number) => `t = ${label.toExponential(3)}s`}
+            labelFormatter={(label: number) => `t = ${Number(label.toPrecision(4))} s`}
           />
           <Line type="monotone" dataKey="value" stroke={color} strokeWidth={2} dot={false} />
         </LineChart>
@@ -75,7 +75,7 @@ export const DualResponseGraph = ({ data1, data2, label1 = 'v_C(t)', label2 = 'i
           <XAxis 
             dataKey="t" 
             tick={{ fontSize: 10, fill: 'hsl(215, 12%, 50%)' }}
-            tickFormatter={(v: number) => v < 0.01 ? v.toExponential(1) : v.toFixed(3)}
+            tickFormatter={(v: number) => v === 0 ? '0' : v < 0.001 ? v.toExponential(1) : String(Number(v.toPrecision(3)))}
           />
           <YAxis tick={{ fontSize: 10, fill: 'hsl(215, 12%, 50%)' }} />
           <Tooltip

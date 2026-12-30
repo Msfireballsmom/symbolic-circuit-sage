@@ -58,7 +58,7 @@ export default function StudyToolPage() {
       <SeoHead title={tool.title} description={tool.description} path={`/tools/${slug}`} />
       <SolverHeader />
       <main className="container px-4 py-8 flex-1 space-y-4">
-        <h2 className="text-2xl font-bold text-foreground">{tool.title}</h2>
+        <h1 className="text-2xl font-bold text-foreground">{tool.title}</h1>
         <p className="text-sm text-muted-foreground">{tool.description} Open the <Link to={SOLVER_PATH} className="text-primary hover:underline">full solvers</Link> for nodal, mesh, and transient work.</p>
         <ErrorBoundary label={tool.title} resetKey={slug}>{tool.body}</ErrorBoundary>
       </main>

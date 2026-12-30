@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { formatQuantity } from './quantity';
 
 /** Browser-local saved items. One validated module so every reader and writer agrees on the shape. */
 export const SAVED_STORAGE_KEY = 'circuit-solver-saved-problems';
@@ -36,9 +37,27 @@ export function componentName(type: SavedDCComponent['type'], index: number): st
   return `${PREFIX[type]}${index + 1}`;
 }
 
-/** Swaps the solver's internal names (resistor_2) for the names shown on the page (R2). */
+/**
+ * Swaps the solver's internal names for the ones shown on the page: resistor_2 becomes R2,
+ * n2 becomes node 2 (so a node voltage is never mistaken for a source called V2), gnd becomes ground.
+ */
 export function withComponentNames(text: string): string {
-  return text.replace(/\b(resistor|voltage_source|current_source)_(\d+)\b/g, (_, type: SavedDCComponent['type'], n: string) => `${PREFIX[type]}${n}`);
+  return withNodeNames(text).replace(/\b(resistor|voltage_source|current_source)_(\d+)\b/g, (_, type: SavedDCComponent['type'], n: string) => `${PREFIX[type]}${n}`);
+}
+
+/** n2 becomes node 2 and gnd becomes ground. Used wherever solver text reaches the page. */
+export function withNodeNames(text: string): string {
+  return text.replace(/\b([Nn])ode n(\d+)\b/g, '$1ode $2').replace(/\bn(\d+)\b/g, 'node $1').replace(/\bgnd\b/g, 'ground');
+}
+
+/** Things worth a second look that do not stop the solve. */
+export function componentWarnings(components: SavedDCComponent[]): string[] {
+  return components.flatMap((c, i) => {
+    const name = componentName(c.type, i);
+    if (c.type === 'resistor' && c.value === 0) return [`${name} is 0 Ω, so it was treated as a plain wire joining node ${c.nodeA} and node ${c.nodeB}. Check that this is what you meant.`];
+    if (c.type === 'current_source' && c.value < 0) return [`${name} is negative, so its ${formatQuantity(-c.value, 'A')} really flows out of node ${c.nodeA} and into node ${c.nodeB}, the reverse of the entered direction.`];
+    return [];
+  });
 }
 
 /** One line per component, in the same naming the DC Nodal sketch uses. */

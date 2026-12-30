@@ -3,7 +3,7 @@
 
 import { describe, it, expect } from "vitest";
 import { preflight } from "@/lib/preflight";
-import type { CircuitModel, Component, NodeRef } from "@/lib/circuit-model";
+import type { CircuitModel, Component, Coupling, NodeRef } from "@/lib/circuit-model";
 
 const NOW = "2026-07-24T00:00:00.000Z";
 
@@ -115,7 +115,7 @@ describe("preflight (§4)", () => {
         c({ id: "L2", kind: "inductor", terminals: ["b", "gnd"], value: { magnitude: 1e-3, unit: "henry" } }),
       ],
       nodes: [n("a", ["L1"]), n("b", ["L2"]), n("gnd", ["L1", "L2"], true)],
-      couplings: [{ inductors: ["L1", "L2"], k: 0.9, dots: [undefined as any, undefined as any] }],
+      couplings: [{ inductors: ["L1", "L2"], k: 0.9, dots: [undefined, undefined] as unknown as Coupling['dots'] }],
     });
     const r = preflight(m);
     expect(r.blocking.some(b => b.code === "ambiguous-dot-convention")).toBe(true);

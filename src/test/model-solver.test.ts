@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import type { CircuitModel } from "@/lib/circuit-model";
+import type { CircuitModel, Component, Unit } from "@/lib/circuit-model";
 import {
   solveDCOperatingPoint,
   powerBalance,
@@ -8,8 +8,8 @@ import {
   UnsupportedProblemError,
 } from "@/lib/model-solver";
 
-const q = (magnitude: number, unit: any) => ({ magnitude, unit });
-const comp = (id: string, kind: any, terminals: string[], value: any, extra: any = {}) => ({
+const q = (magnitude: number, unit: Unit) => ({ magnitude, unit });
+const comp = (id: string, kind: Component['kind'], terminals: string[], value: Component['value'], extra: Partial<Component> = {}): Component => ({
   id, kind, terminals, value,
   confidence: { exists: 1, value: 1 },
   provenance: { from: "text" as const },
@@ -23,7 +23,7 @@ function divider(): CircuitModel {
       comp("V1", "vsource", ["n1", "gnd"], q(10, "volt")),
       comp("R1", "resistor", ["n1", "n2"], q(3000, "ohm")),
       comp("R2", "resistor", ["n2", "gnd"], q(7000, "ohm")),
-    ] as any,
+    ],
     nodes: [
       { id: "n1", connects: ["V1", "R1"] },
       { id: "n2", connects: ["R1", "R2"] },
@@ -59,7 +59,7 @@ describe("canonical model solver", () => {
         comp("I1", "isource", ["n1", "gnd"], q(3, "amp")),
         comp("R1", "resistor", ["n1", "gnd"], q(6, "ohm")),
         comp("R2", "resistor", ["n1", "gnd"], q(3, "ohm")),
-      ] as any,
+      ],
       nodes: [
         { id: "n1", connects: ["I1", "R1", "R2"] },
         { id: "gnd", connects: ["I1", "R1", "R2"], isGround: true },
@@ -99,7 +99,7 @@ describe("canonical model solver", () => {
         comp("V1", "vsource", ["n1", "gnd"], q(10, "volt")),
         comp("R1", "resistor", ["n1", "n2"], q(100, "ohm")),
         comp("L1", "inductor", ["n2", "gnd"], q(0.1, "henry"), { initial: q(0, "amp") }),
-      ] as any,
+      ],
       nodes: [
         { id: "n1", connects: ["V1", "R1"] },
         { id: "n2", connects: ["R1", "L1"] },

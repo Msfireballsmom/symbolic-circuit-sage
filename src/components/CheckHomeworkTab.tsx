@@ -1,3 +1,4 @@
+import { errorMessage } from '@/lib/utils';
 import { parseQuantity } from "@/lib/quantity";
 import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -158,9 +159,9 @@ const CheckHomeworkTab = () => {
         setComparison(comparisons);
         setSteps(solverSteps);
         setOverallPass(allPass);
-      } catch (e: any) {
+      } catch (e) {
         setComparison([]);
-        setError(e.message);
+        setError(errorMessage(e));
         setSteps(null);
         setOverallPass(false);
       }
@@ -188,7 +189,7 @@ const CheckHomeworkTab = () => {
           <div>
             <label className="text-sm font-medium text-foreground mb-2 block">Problem Type</label>
             <Select value={problemType} onValueChange={(v) => { setProblemType(v); setComparison(null); setSteps(null); setInputs({}); setStudentAnswers({}); setOverallPass(null); }}>
-              <SelectTrigger className="w-full max-w-xs">
+              <SelectTrigger aria-label="Problem Type" className="w-full max-w-xs">
                 <SelectValue placeholder="Select problem type..." />
               </SelectTrigger>
               <SelectContent>
@@ -209,6 +210,7 @@ const CheckHomeworkTab = () => {
                     <div key={f.key}>
                       <label className="text-xs text-muted-foreground mb-1 block">{f.label}</label>
                       <Input
+                        aria-label={f.label}
                         type="text" inputMode="decimal"
                         placeholder={f.placeholder}
                         value={inputs[f.key] || ""}
@@ -231,6 +233,7 @@ const CheckHomeworkTab = () => {
                     <div key={f.key}>
                       <label className="text-xs text-muted-foreground mb-1 block">{f.label}</label>
                       <Input
+                        aria-label={`Your answer: ${f.label}`}
                         type="text" inputMode="decimal"
                         placeholder="Enter your answer..."
                         value={studentAnswers[f.key] || ""}

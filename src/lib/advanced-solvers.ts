@@ -394,7 +394,7 @@ export function solveWithDependentSources(components: DepSourceComponent[]): Dep
   const n = nodeList.length;
   const idx = (node: number) => nodeList.indexOf(node);
 
-  steps.push(`Nodes: ${nodeList.map(n => `V${n}`).join(', ')} (ground = node 0)`);
+  steps.push(`Nodes: ${nodeList.map(n => `node ${n}`).join(', ')} (ground = node 0)`);
 
   const vSources = components.filter(c => c.type === 'voltage_source' || c.type === 'vcvs' || c.type === 'ccvs');
   const augSize = n + vSources.length;
@@ -496,7 +496,7 @@ export function solveWithDependentSources(components: DepSourceComponent[]): Dep
   }));
 
   steps.push(``);
-  nodeVoltages.forEach(nv => steps.push(`V${nv.node} = ${nv.voltage.toFixed(4)}V`));
+  nodeVoltages.forEach(nv => steps.push(`Node ${nv.node} voltage = ${nv.voltage.toFixed(4)} V`));
 
   if (vSources.length > 0) {
     steps.push(``);

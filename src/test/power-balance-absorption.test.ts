@@ -1,11 +1,11 @@
 // Item 4: a source that absorbs power must be reported as absorption, not as
 // negative delivery. Physical case: 12 V → 1 kΩ → 5 V charging a 5 V source.
 import { describe, it, expect } from 'vitest';
-import type { CircuitModel } from '@/lib/circuit-model';
+import type { CircuitModel, Component, Unit } from '@/lib/circuit-model';
 import { powerBalance, solveDCOperatingPoint, solveQuestion } from '@/lib/model-solver';
 
-const q = (magnitude: number, unit: any) => ({ magnitude, unit });
-const comp = (id: string, kind: any, terminals: string[], value: any) => ({
+const q = (magnitude: number, unit: Unit) => ({ magnitude, unit });
+const comp = (id: string, kind: Component['kind'], terminals: string[], value: Component['value']): Component => ({
   id, kind, terminals, value,
   confidence: { exists: 1, value: 1 },
   provenance: { from: 'text' as const },
@@ -18,7 +18,7 @@ function charging(): CircuitModel {
       comp('V1', 'vsource', ['n1', 'gnd'], q(12, 'volt')),
       comp('R1', 'resistor', ['n1', 'n2'], q(1000, 'ohm')),
       comp('V2', 'vsource', ['n2', 'gnd'], q(5, 'volt')),
-    ] as any,
+    ],
     nodes: [
       { id: 'n1', connects: ['V1', 'R1'] },
       { id: 'n2', connects: ['R1', 'V2'] },
@@ -65,7 +65,7 @@ describe('power balance books an absorbing source as absorption (item 4)', () =>
       comp('V1', 'vsource', ['n1', 'gnd'], q(10, 'volt')),
       comp('R1', 'resistor', ['n1', 'n2'], q(3000, 'ohm')),
       comp('R2', 'resistor', ['n2', 'gnd'], q(7000, 'ohm')),
-    ] as any;
+    ];
     m.nodes = [
       { id: 'n1', connects: ['V1', 'R1'] },
       { id: 'n2', connects: ['R1', 'R2'] },

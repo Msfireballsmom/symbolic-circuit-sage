@@ -20,7 +20,7 @@ export default function ToolsPage() {
       <SolverHeader />
       <main className="container px-4 py-8 flex-1 space-y-8">
         <div className="max-w-2xl space-y-2">
-          <h2 className="text-2xl font-bold text-foreground">Free circuit calculators</h2>
+          <h1 className="text-2xl font-bold text-foreground">Free circuit calculators</h1>
           <p className="text-sm text-muted-foreground">
             These calculators use the same checked engines as the solver tabs. No account is required.
             Dedicated pages: <Link to="/tools/ac-phasor" className="text-primary hover:underline">AC phasor</Link>, <Link to="/tools/rlc-resonance" className="text-primary hover:underline">RLC resonance</Link>, <Link to="/tools/bode-plot" className="text-primary hover:underline">Bode plot</Link>, <Link to="/tools/thevenin" className="text-primary hover:underline">Thevenin</Link>, <Link to="/tools/impedance" className="text-primary hover:underline">impedance network</Link>.

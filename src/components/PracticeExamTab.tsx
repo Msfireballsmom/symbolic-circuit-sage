@@ -216,7 +216,7 @@ const PracticeExamTab = () => {
                 {['mixed', 'easy', 'medium', 'hard'].map(d => (
                   <button
                     key={d}
-                    onClick={() => setConfig(prev => ({ ...prev, difficulty: d as any }))}
+                    onClick={() => setConfig(prev => ({ ...prev, difficulty: d as typeof prev.difficulty }))}
                     className={`px-3 py-2 rounded-md text-xs font-medium border transition-colors capitalize ${
                       config.difficulty === d
                         ? 'bg-primary/10 border-primary/30 text-primary'
@@ -368,6 +368,7 @@ const PracticeExamTab = () => {
 
           {/* Answer area */}
           <textarea
+            aria-label="Your work and answer"
             value={answers[q.id] || ''}
             onChange={e => setAnswers(prev => ({ ...prev, [q.id]: e.target.value }))}
             placeholder="Show your work here... Write equations, intermediate steps, and final answer."

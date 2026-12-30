@@ -104,7 +104,7 @@ const QuickSolverTab = () => {
           <div className="space-y-3">
             <div className="flex items-center gap-3">
               <Select value={spConfig} onValueChange={(v) => setSpConfig(v as 'series' | 'parallel')}>
-                <SelectTrigger className="h-8 text-xs w-32"><SelectValue /></SelectTrigger>
+                <SelectTrigger aria-label="Series or parallel" className="h-8 text-xs w-32"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="series">Series</SelectItem>
                   <SelectItem value="parallel">Parallel</SelectItem>

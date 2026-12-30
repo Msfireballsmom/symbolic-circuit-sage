@@ -25,13 +25,37 @@ describe('Public launch pages', () => {
     const root = createRoot(container);
     try {
       await act(async () => { root.render(<App />); });
-      expect(container.querySelector('main h2')).toHaveTextContent(title);
+      expect(container.querySelector('main h1')).toHaveTextContent(title);
+      expect(container.querySelectorAll('h1')).toHaveLength(1);
+      expect(document.title).toBe(`${title} — Circuit Sage`);
+      const menu = Array.from(container.querySelectorAll('header nav a')).map(a => a.getAttribute('href'));
+      expect(menu).toEqual(['/app', '/tools', '/guides', '/contact']);
       expect(container.querySelector('main a[href="/"]')).toHaveTextContent('Back to Circuit Sage');
       expect(container.querySelectorAll('footer a').length).toBeGreaterThanOrEqual(3);
       if (path === '/contact') {
         expect(container.textContent).toContain('contact@autodration.com');
         expect(container.querySelector('a[href^="mailto:contact@autodration.com"]')).not.toBeNull();
       }
+    } finally {
+      await act(async () => { root.unmount(); });
+      container.remove();
+    }
+  });
+
+  it('opens the solver named in the address and marks it in the menu', async () => {
+    window.history.pushState({}, '', '/app?tab=bode');
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    try {
+      await act(async () => { root.render(<App />); });
+      expect(container.querySelector('[role="tab"][data-state="active"]')).toHaveTextContent('Bode');
+      expect(container.querySelector('header nav a[aria-current="page"]')).toHaveTextContent('Solvers');
+      const mesh = Array.from(container.querySelectorAll('[role="tab"]')).find(tab => tab.textContent === 'Mesh');
+      await act(async () => { mesh?.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 })); });
+      expect(window.location.search).toBe('?tab=mesh');
+      // Every dropdown on the open tab has a name a screen reader can say.
+      for (const box of container.querySelectorAll('[role="combobox"]')) expect(box).toHaveAttribute('aria-label');
     } finally {
       await act(async () => { root.unmount(); });
       container.remove();

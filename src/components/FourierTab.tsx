@@ -1,3 +1,4 @@
+import { errorMessage } from '@/lib/utils';
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -46,8 +47,8 @@ const FourierTab = () => {
       if (input.period <= 0) throw new Error('Period must be positive');
       if (input.numHarmonics < 1) throw new Error('Need at least 1 harmonic');
       setResult(solveFourier(input));
-    } catch (e: any) {
-      setError(e.message);
+    } catch (e) {
+      setError(errorMessage(e));
       setResult(null);
     }
   };
@@ -151,7 +152,7 @@ const FourierTab = () => {
           <div>
             <Label className="text-xs text-muted-foreground">Waveform</Label>
             <Select value={input.waveform} onValueChange={v => update('waveform', v)}>
-              <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+              <SelectTrigger aria-label="Waveform" className="h-8 text-xs"><SelectValue /></SelectTrigger>
               <SelectContent>
                 {waveformOptions.map(w => (
                   <SelectItem key={w.value} value={w.value}>{w.label}</SelectItem>
@@ -161,24 +162,24 @@ const FourierTab = () => {
           </div>
           <div>
             <Label className="text-xs text-muted-foreground">Amplitude (A)</Label>
-            <Input type="number" value={input.amplitude} onChange={e => update('amplitude', e.target.value)} className="h-8 text-xs font-mono" step="any" />
+            <Input aria-label="Amplitude" type="number" value={Number.isFinite(input.amplitude) ? input.amplitude : ''} onChange={e => update('amplitude', e.target.value)} className="h-8 text-xs font-mono" step="any" />
           </div>
           <div>
             <Label className="text-xs text-muted-foreground">Period T (s)</Label>
-            <Input type="number" value={input.period} onChange={e => update('period', e.target.value)} className="h-8 text-xs font-mono" step="any" />
+            <Input aria-label="Period" type="number" value={Number.isFinite(input.period) ? input.period : ''} onChange={e => update('period', e.target.value)} className="h-8 text-xs font-mono" step="any" />
           </div>
           <div>
             <Label className="text-xs text-muted-foreground">Harmonics (N)</Label>
-            <Input type="number" value={input.numHarmonics} onChange={e => update('numHarmonics', e.target.value)} className="h-8 text-xs font-mono" min={1} max={50} />
+            <Input aria-label="Number of harmonics" type="number" value={Number.isFinite(input.numHarmonics) ? input.numHarmonics : ''} onChange={e => update('numHarmonics', e.target.value)} className="h-8 text-xs font-mono" min={1} max={50} />
           </div>
           <div>
             <Label className="text-xs text-muted-foreground">DC Offset</Label>
-            <Input type="number" value={input.dcOffset} onChange={e => update('dcOffset', e.target.value)} className="h-8 text-xs font-mono" step="any" />
+            <Input aria-label="DC offset" type="number" value={Number.isFinite(input.dcOffset) ? input.dcOffset : ''} onChange={e => update('dcOffset', e.target.value)} className="h-8 text-xs font-mono" step="any" />
           </div>
           {input.waveform === 'pulse' && (
             <div>
               <Label className="text-xs text-muted-foreground">Duty Cycle (0-1)</Label>
-              <Input type="number" value={input.dutyCycle} onChange={e => update('dutyCycle', e.target.value)} className="h-8 text-xs font-mono" step="0.05" min={0.01} max={0.99} />
+              <Input aria-label="Duty cycle" type="number" value={Number.isFinite(input.dutyCycle) ? input.dutyCycle : ''} onChange={e => update('dutyCycle', e.target.value)} className="h-8 text-xs font-mono" step="0.05" min={0.01} max={0.99} />
             </div>
           )}
         </div>

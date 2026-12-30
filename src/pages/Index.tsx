@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import SolverHeader from "@/components/SolverHeader";
 import SiteFooter from "@/components/SiteFooter";
+import SeoHead from "@/components/SeoHead";
 import DCAnalysisTab from "@/components/DCAnalysisTab";
 import TransientTab from "@/components/TransientTab";
 import RLCTransientTab from "@/components/RLCTransientTab";
@@ -31,13 +32,22 @@ const Tab = ({ label, children }: { label: string; children: React.ReactNode }) 
 const TAB_IDS = ["dc", "mesh", "ac", "transient", "rlc", "bode", "laplace", "quick", "homework", "sage", "saved", "reference"] as const;
 
 const Index = () => {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const requested = searchParams.get("tab") ?? "dc";
   const [activeTab, setActiveTab] = useState(TAB_IDS.includes(requested as typeof TAB_IDS[number]) ? requested : "dc");
   useEffect(() => {
     const next = searchParams.get("tab");
     if (next && TAB_IDS.includes(next as typeof TAB_IDS[number])) setActiveTab(next);
   }, [searchParams]);
+  /** Keeps the tab in the address, so reload, back and copied links return to the same solver. */
+  const chooseTab = (tab: string) => {
+    setActiveTab(tab);
+    setSearchParams(previous => {
+      const next = new URLSearchParams(previous);
+      next.set("tab", tab);
+      return next;
+    });
+  };
   // A saved item opened from the Saved tab; the target tab mounts with it.
   const [dcLoad, setDcLoad] = useState<SavedDCComponent[] | undefined>();
   const [textLoad, setTextLoad] = useState<string | undefined>();
@@ -45,10 +55,10 @@ const Index = () => {
   const openSaved = (problem: SavedProblem) => {
     if (problem.kind === 'dc' && problem.dcComponents) {
       setDcLoad(problem.dcComponents);
-      setActiveTab('dc');
+      chooseTab('dc');
     } else if (problem.kind === 'text' && problem.problemText) {
       setTextLoad(problem.problemText);
-      setActiveTab('sage');
+      chooseTab('sage');
     }
   };
 
@@ -57,6 +67,7 @@ const Index = () => {
 
   return (
     <div className="min-h-screen bg-background grid-bg">
+      <SeoHead title="Circuit solvers" description="Free checked solvers for DC nodal, mesh, AC phasor, transient, Bode and Laplace problems." path="/app" />
       <TestModeBanner />
       <SolverHeader />
 
@@ -81,7 +92,7 @@ const Index = () => {
 
       {/* Solver Tabs */}
       <main className="container px-4 py-8">
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+        <Tabs value={activeTab} onValueChange={chooseTab} className="space-y-6">
           <TabsList aria-label="Solvers" className="bg-card border border-border h-auto p-1 flex-wrap justify-start">
             {import.meta.env.DEV && <TabsTrigger value="coverage" className="text-xs">ET310 Coverage</TabsTrigger>}
             <TabsTrigger value="dc" className="gap-2 min-h-10 text-xs sm:text-sm data-[state=active]:bg-primary/10 data-[state=active]:text-primary">
@@ -149,7 +160,7 @@ const Index = () => {
           <TabsContent value="laplace"><Tab label="Laplace"><TierGate tabId="laplace"><LaplaceTab /></TierGate></Tab></TabsContent>
           <TabsContent value="quick"><Tab label="Quick"><TierGate tabId="quick"><QuickSolverTab /></TierGate></Tab></TabsContent>
           <TabsContent value="homework"><Tab label="Homework"><TierGate tabId="homework"><CheckHomeworkTab /></TierGate></Tab></TabsContent>
-          <TabsContent value="sage"><Tab label="Snap & Solve"><TierGate tabId="sage"><CircuitSagePanel onNavigateToTab={setActiveTab} initialText={textLoad} /></TierGate></Tab></TabsContent>
+          <TabsContent value="sage"><Tab label="Snap & Solve"><TierGate tabId="sage"><CircuitSagePanel onNavigateToTab={chooseTab} initialText={textLoad} /></TierGate></Tab></TabsContent>
           <TabsContent value="saved"><Tab label="Saved"><TierGate tabId="saved"><SavedProblemsTab onOpen={openSaved} /></TierGate></Tab></TabsContent>
           <TabsContent value="reference">
             <Tab label="Reference">

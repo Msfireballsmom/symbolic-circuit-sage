@@ -50,6 +50,8 @@ const fmt = (x: number) => Number.isFinite(x) ? Number(x.toPrecision(6)).toStrin
 
 export function scoreAll(): Row[] {
   const rows: Row[] = [];
+  // The generated reference file mixes three problem shapes; each branch below checks `kind` first.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   for (const p of REAL_PROBLEMS as readonly any[]) {
     if (p.kind === 'dc' || p.kind === 'first_order') {
       const run = runSage(p.text);
@@ -81,14 +83,14 @@ export function scoreAll(): Row[] {
             if (e.kind === 'P') v = run.answers.find(a => a.question.kind === 'power' && a.question.target.ref === e.ref)?.result?.numeric;
           }
           gotVals.push(v ?? NaN);
-          if (v === undefined || !close(v, e.value, Math.max(Math.abs(e.value), ...p.expected.filter((x: any) => x.unit === e.unit).map((x: any) => Math.abs(x.value))))) {
+          if (v === undefined || !close(v, e.value, Math.max(Math.abs(e.value), ...p.expected.filter(x => x.unit === e.unit).map(x => Math.abs(x.value))))) {
             solving = false; notes.push(`${e.q}: app ${v === undefined ? 'not given' : fmt(v)} vs ref ${fmt(e.value)} ${e.unit}`);
           }
         }
       } else notes.push(`withheld — ${run.withheldBy}`);
       rows.push({
         id: p.id, tag: p.tag, topic: p.mirrors, kind: p.kind,
-        expected: p.expected.map((e: any) => `${e.q}=${fmt(e.value)} ${e.unit}`).join('; '),
+        expected: p.expected.map(e => `${e.q}=${fmt(e.value)} ${e.unit}`).join('; '),
         app: run.shown ? gotVals.map(fmt).join('; ') : 'withheld',
         interpretation, solving, shown: run.shown, verifiedWrong: run.shown && solving === false, notes,
       });
@@ -125,8 +127,8 @@ export function scoreAll(): Row[] {
         const roots = [[r.s1.re, r.s1.im], [r.s2.re, r.s2.im]].sort((x, y) => y[0] - x[0] || y[1] - x[1]);
         const ref = [e.s1, e.s2];
         roots.forEach((z, i) => { chk(`s${i + 1}.re`, z[0], ref[i][0], w0); chk(`s${i + 1}.im`, z[1], ref[i][1], w0); });
-        const vScale = Math.max(Math.abs(s.Vs), Math.abs(s.vC0), ...e.samples.map((x: any) => Math.abs(x.vC)));
-        const iScale = Math.max(Math.abs(s.iL0), ...e.samples.map((x: any) => Math.abs(x.iL)), 1e-12);
+        const vScale = Math.max(Math.abs(s.Vs), Math.abs(s.vC0), ...e.samples.map(x => Math.abs(x.vC)));
+        const iScale = Math.max(Math.abs(s.iL0), ...e.samples.map(x => Math.abs(x.iL)), 1e-12);
         for (const smp of e.samples.slice(1)) {
           const v = rlcTabValueAt(input, smp.t);
           if ('error' in v) { solving = false; notes.push(`t=${fmt(smp.t)}: ${v.error}`); continue; }

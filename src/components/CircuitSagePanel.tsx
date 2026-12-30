@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Upload, Play, AlertTriangle, CheckCircle, FileText, Trash2, Image, Loader2, Bookmark } from "lucide-react";
-import { parseProblem, formatParsedSummary, formatMethod, ParsedProblem } from "@/lib/problem-parser";
+import { parseProblem, formatParsedSummary, formatMethod, type ParsedComponent, type ParsedProblem } from "@/lib/problem-parser";
 import {
   solveOhmsLaw, solveSeriesParallel, solveVoltageDivider,
   solveCurrentDivider, solveThevenin, solvePower, solveDC,
@@ -21,6 +21,10 @@ import MatrixDisplay from "./MatrixDisplay";
 import { WORKFLOW_AVAILABILITY } from '@/lib/workflow-availability';
 import { addSaved } from '@/lib/saved-problems';
 import { useToast } from '@/components/ui/use-toast';
+import { errorMessage } from '@/lib/utils';
+import type { z } from 'zod';
+
+type AIExtraction = z.infer<typeof ExtractionSchema>;
 
 interface CircuitSagePanelProps {
   onNavigateToTab?: (tab: string) => void;
@@ -129,8 +133,8 @@ const CircuitSagePanel = ({ onNavigateToTab, initialText }: CircuitSagePanelProp
         if (data.problemDescription) {
           setProblemText(data.problemDescription);
         }
-      } catch (err: any) {
-        setError(`Image extraction failed: ${err.message}`);
+      } catch (err) {
+        setError(`Image extraction failed: ${errorMessage(err)}`);
       } finally {
         setIsExtracting(false);
       }
@@ -138,9 +142,9 @@ const CircuitSagePanel = ({ onNavigateToTab, initialText }: CircuitSagePanelProp
     reader.readAsDataURL(file);
   };
 
-  const convertAIToParsed = (aiData: any): ParsedProblem => {
-    const components = (aiData.components || []).map((c: any) => ({
-      type: mapComponentType(c.type),
+  const convertAIToParsed = (aiData: AIExtraction): ParsedProblem => {
+    const components = (aiData.components || []).map((c): ParsedComponent => ({
+      type: mapComponentType(c.type) as ParsedComponent['type'],
       label: c.label || 'Unknown',
       value: c.value,
       nodeA: c.nodeA,
@@ -153,14 +157,14 @@ const CircuitSagePanel = ({ onNavigateToTab, initialText }: CircuitSagePanelProp
 
     return {
       components,
-      method: aiData.analysisMethod || 'unknown',
+      method: (aiData.analysisMethod || 'unknown') as ParsedProblem['method'],
       frequency: aiData.frequency,
       phase: aiData.phase,
       initialVoltage: aiData.initialVoltage,
       initialCurrent: aiData.initialCurrent,
-      sourceVoltage: components.find((c: any) => c.type === 'voltage_source')?.value,
-      sourceCurrent: components.find((c: any) => c.type === 'current_source')?.value,
-      topology: aiData.topology === 'mixed' ? undefined : aiData.topology,
+      sourceVoltage: components.find(c => c.type === 'voltage_source')?.value,
+      sourceCurrent: components.find(c => c.type === 'current_source')?.value,
+      topology: aiData.topology === 'series' || aiData.topology === 'parallel' ? aiData.topology : undefined,
       findWhat: aiData.findWhat || ['all'],
       rawText: aiData.problemDescription || '',
       confidence: aiData.confidence,

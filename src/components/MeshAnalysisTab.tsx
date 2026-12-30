@@ -1,3 +1,4 @@
+import { errorMessage } from '@/lib/utils';
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,6 +10,16 @@ import StepDisplay from "./StepDisplay";
 import MatrixDisplay from "./MatrixDisplay";
 import NetlistSketch from "./NetlistSketch";
 import { Plus, Trash2, Play, GitBranch } from "lucide-react";
+
+const parseMeshes = (text: string): number[] =>
+  text.split(',').map(s => /^\d+$/.test(s.trim()) ? Number(s.trim()) : NaN);
+
+/** Keeps what was typed, so "1," stays on screen while the second mesh number is still coming. */
+const MeshListInput = ({ label, meshes, onChange, ...rest }: { label: string; meshes: number[]; onChange: (meshes: number[]) => void; className?: string; placeholder?: string }) => {
+  const [text, setText] = useState(meshes.join(','));
+  const shown = parseMeshes(text).join(',') === meshes.join(',') ? text : meshes.join(',');
+  return <Input {...rest} aria-label={label} value={shown} onChange={e => { setText(e.target.value); onChange(parseMeshes(e.target.value)); }} />;
+};
 
 const MeshAnalysisTab = () => {
   const [numMeshes, setNumMeshes] = useState(2);
@@ -43,10 +54,6 @@ const MeshAnalysisTab = () => {
     setComponents(updated);
   };
 
-  const parseMeshes = (str: string): number[] => {
-    return str.split(',').map(s => /^\d+$/.test(s.trim()) ? Number(s.trim()) : NaN);
-  };
-
   let sketch: ReturnType<typeof realizeMesh> | null = null;
   let sketchError = '';
   try { sketch = realizeMesh(numMeshes, components); } catch (error) { sketchError = error instanceof Error ? error.message : 'This mesh list is not a verified row.'; }
@@ -55,8 +62,8 @@ const MeshAnalysisTab = () => {
     try {
       setError('');
       setResult(solveMesh(numMeshes, components));
-    } catch (e: any) {
-      setError(e.message);
+    } catch (e) {
+      setError(errorMessage(e));
       setResult(null);
     }
   };
@@ -77,7 +84,7 @@ const MeshAnalysisTab = () => {
         <div className="mb-4">
           <Label className="text-xs text-muted-foreground">Number of Meshes</Label>
           <Select value={String(numMeshes)} onValueChange={v => setNumMeshes(parseInt(v))}>
-            <SelectTrigger className="h-8 text-xs w-32"><SelectValue /></SelectTrigger>
+            <SelectTrigger aria-label="Number of Meshes" className="h-8 text-xs w-32"><SelectValue /></SelectTrigger>
             <SelectContent>
               {[2, 3, 4, 5].map(n => (
                 <SelectItem key={n} value={String(n)}>{n} meshes</SelectItem>
@@ -100,7 +107,7 @@ const MeshAnalysisTab = () => {
               <div className="w-36">
                 <Label className="text-xs text-muted-foreground">Type</Label>
                 <Select value={comp.type} onValueChange={v => updateComponent(i, 'type', v)}>
-                  <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                  <SelectTrigger aria-label={`Component ${i + 1} type`} className="h-8 text-xs"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="resistor">Resistor (Ω)</SelectItem>
                     <SelectItem value="voltage_source">V Source (V)</SelectItem>
@@ -111,21 +118,22 @@ const MeshAnalysisTab = () => {
                 <Label className="text-xs text-muted-foreground">Value</Label>
                 <Input aria-label="Value"
                   type="number"
-                  value={comp.value}
+                  value={Number.isFinite(comp.value) ? comp.value : ''}
                   onChange={e => updateComponent(i, 'value', e.target.value)}
                   className="h-8 text-xs font-mono"
                 />
               </div>
               <div className="w-28">
                 <Label className="text-xs text-muted-foreground">Meshes (e.g. 1,2)</Label>
-                <Input aria-label="Meshes (e.g. 1,2)"
-                  value={comp.meshes.join(',')}
-                  onChange={e => updateComponent(i, 'meshes', parseMeshes(e.target.value))}
+                <MeshListInput
+                  label={`Meshes for ${comp.label || `component ${i + 1}`}`}
+                  meshes={comp.meshes}
+                  onChange={meshes => updateComponent(i, 'meshes', meshes)}
                   className="h-8 text-xs font-mono"
                   placeholder="1 or 1,2"
                 />
               </div>
-              <Button variant="ghost" size="sm" onClick={() => removeComponent(i)} className="h-8 w-8 p-0 text-destructive/70 hover:text-destructive">
+              <Button variant="ghost" size="sm" aria-label={`Remove ${comp.label || `component ${i + 1}`}`} onClick={() => removeComponent(i)} className="h-8 w-8 p-0 text-destructive/70 hover:text-destructive">
                 <Trash2 className="w-3.5 h-3.5" />
               </Button>
             </div>

@@ -50,9 +50,9 @@ export default function LandingPage() {
           <p className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/30 text-xs font-mono text-primary">
             Verified calculations only
           </p>
-          <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground">
+          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground">
             Step-by-step circuit solutions students can check
-          </h2>
+          </h1>
           <p className="text-muted-foreground text-sm sm:text-base leading-relaxed">
             Circuit Sage shows a result only after an independent check. Open the solvers, try a free calculator, or read a guide for the method your homework uses. Every working solver is free and needs no account.
           </p>
@@ -63,27 +63,29 @@ export default function LandingPage() {
         </section>
 
         <section className="space-y-4">
-          <h3 className="text-lg font-semibold text-foreground">Working solvers</h3>
+          <h2 className="text-lg font-semibold text-foreground">Working solvers</h2>
           <ul className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 text-sm text-muted-foreground">
             {[
-              "DC nodal analysis",
-              "Mesh analysis for a row of resistive meshes",
-              "Series and parallel AC phasors",
-              "First-order RC and RL transients",
-              "Tested series and parallel RLC cases",
-              "Bode samples for RC and series RLC filters",
-              "Distinct-pole Laplace inversion",
-              "Quick Ohm, divider, power, and Thévenin calculators",
-              "Homework numeric checks",
-              "Confirmed text problems",
+              { tab: "dc", label: "DC nodal analysis" },
+              { tab: "mesh", label: "Mesh analysis for a row of resistive meshes" },
+              { tab: "ac", label: "Series and parallel AC phasors" },
+              { tab: "transient", label: "First-order RC and RL transients" },
+              { tab: "rlc", label: "Tested series and parallel RLC cases" },
+              { tab: "bode", label: "Bode samples for RC and series RLC filters" },
+              { tab: "laplace", label: "Distinct-pole Laplace inversion" },
+              { tab: "quick", label: "Quick Ohm, divider, power, and Thévenin calculators" },
+              { tab: "homework", label: "Homework numeric checks" },
+              { tab: "sage", label: "Confirmed text problems" },
             ].map(item => (
-              <li key={item} className="p-3 rounded-lg bg-card border border-border text-foreground">{item}</li>
+              <li key={item.tab}>
+                <Link to={`${SOLVER_PATH}?tab=${item.tab}`} className="block h-full p-3 rounded-lg bg-card border border-border text-foreground hover:border-primary/40">{item.label}</Link>
+              </li>
             ))}
           </ul>
         </section>
 
         <section className="space-y-4">
-          <h3 className="text-lg font-semibold text-foreground">Homework guides</h3>
+          <h2 className="text-lg font-semibold text-foreground">Homework guides</h2>
           <div className="grid sm:grid-cols-2 gap-3">
             {GUIDES.map(guide => (
               <Link key={guide.to} to={guide.to} className="p-4 rounded-lg bg-card border border-border hover:border-primary/40">
