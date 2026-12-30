@@ -32,6 +32,11 @@ describe('Public launch pages', () => {
       expect(menu).toEqual(['/app', '/tools', '/guides', '/contact']);
       expect(container.querySelector('main a[href="/"]')).toHaveTextContent('Back to Circuit Sage');
       expect(container.querySelectorAll('footer a').length).toBeGreaterThanOrEqual(3);
+      if (path === '/terms') {
+        for (const text of ['as is', '50 US dollars', 'indemnify', 'Michigan law', 'qualified engineer', 'live electrical work']) {
+          expect(container.textContent).toContain(text);
+        }
+      }
       if (path === '/contact') {
         expect(container.textContent).toContain('contact@autodration.com');
         expect(container.querySelector('a[href^="mailto:contact@autodration.com"]')).not.toBeNull();
