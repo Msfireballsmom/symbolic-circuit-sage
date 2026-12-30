@@ -29,8 +29,8 @@ describe('Public launch pages', () => {
       expect(container.querySelector('main a[href="/"]')).toHaveTextContent('Back to Circuit Sage');
       expect(container.querySelectorAll('footer a').length).toBeGreaterThanOrEqual(3);
       if (path === '/contact') {
-        expect(container.textContent).toContain('Support email coming soon.');
-        expect(container.querySelector('a[href^="mailto:"]')).toBeNull();
+        expect(container.textContent).toContain('contact@autodration.com');
+        expect(container.querySelector('a[href^="mailto:contact@autodration.com"]')).not.toBeNull();
       }
     } finally {
       await act(async () => { root.unmount(); });

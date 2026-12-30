@@ -10,7 +10,7 @@ export default function ContactPage() {
       </section>
       <section className="space-y-2">
         <h3 className="text-base font-semibold text-foreground">General questions</h3>
-        <p>For questions about {SITE_NAME} or to report a problem, use the support address below when it becomes available.</p>
+        <p>For questions about {SITE_NAME} or to report a problem, use the support address below.</p>
         {SUPPORT_EMAIL ? (
           <a href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Circuit Sage support')}`} className="text-primary hover:underline break-all">{SUPPORT_EMAIL}</a>
         ) : <p className="text-foreground">Support email coming soon.</p>}

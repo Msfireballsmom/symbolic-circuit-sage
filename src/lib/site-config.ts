@@ -1,5 +1,5 @@
-/** Public support address. Leave empty until the owner sets one; the Contact page then says support email is coming soon. */
-export const SUPPORT_EMAIL = "";
+/** Public support address. If empty, the Contact page says support email is coming soon. */
+export const SUPPORT_EMAIL = "contact@autodration.com";
 export const SITE_NAME = "Circuit Sage";
 export const COPYRIGHT_LINE = "© 2026 Barbi Hartl · Traverse City, Michigan";
 export const SOLVER_PATH = "/app";
