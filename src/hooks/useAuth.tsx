@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState, useCallback, ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { AuthError, User, Session } from "@supabase/supabase-js";
-import { PRICE_TO_TIER, PRODUCT_TO_TIER, TierKey } from "@/lib/tier-config";
+import { PRICE_TO_TIER, TierKey } from "@/lib/tier-config";
 
 interface Profile {
   id: string;
@@ -99,8 +99,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         let tier: TierKey | null = null;
         if (data.price_id && PRICE_TO_TIER[data.price_id]) {
           tier = PRICE_TO_TIER[data.price_id];
-        } else if (data.product_id && PRODUCT_TO_TIER[data.product_id]) {
-          tier = PRODUCT_TO_TIER[data.product_id];
         }
         setSubscription({
           subscribed: data.subscribed,

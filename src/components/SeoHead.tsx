@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { SITE_NAME } from "@/lib/site-config";
+import { PUBLIC_SITE_ORIGIN, SITE_NAME } from "@/lib/site-config";
 
 export default function SeoHead({
   title,
@@ -27,14 +27,13 @@ export default function SeoHead({
     setMeta('meta[name="description"]', "content", description);
     setMeta('meta[property="og:title"]', "content", title);
     setMeta('meta[property="og:description"]', "content", description);
-    const origin = window.location.origin;
     let canonical = document.head.querySelector('link[rel="canonical"]');
     if (!canonical) {
       canonical = document.createElement("link");
       canonical.setAttribute("rel", "canonical");
       document.head.appendChild(canonical);
     }
-    canonical.setAttribute("href", `${origin}${path}`);
+    canonical.setAttribute("href", `${PUBLIC_SITE_ORIGIN}${path}`);
 
     const existing = document.getElementById("circuit-sage-jsonld");
     existing?.remove();

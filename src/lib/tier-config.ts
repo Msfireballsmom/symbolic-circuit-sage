@@ -1,12 +1,11 @@
-// Stripe tier configuration — maps price IDs to tier metadata
+// Stripe tier configuration. Price IDs come from the environment (see .env.example); an unset one is blank and cannot be bought.
 export const TIERS = {
   basic: {
     name: "Basic",
     price: "$7.99",
     priceAmount: 7.99,
     interval: "mo",
-    price_id: "price_1TCEyhBPtYqfoYvYjDVUjepa",
-    product_id: "prod_UAa8QX35lkSb2I",
+    price_id: import.meta.env.VITE_STRIPE_PRICE_BASIC ?? "",
     solvesPerDay: 5,
     description: "",
     features: [
@@ -20,8 +19,7 @@ export const TIERS = {
     price: "$11.99",
     priceAmount: 11.99,
     interval: "mo",
-    price_id: "price_1TCF1eBPtYqfoYvY2zbc9U7H",
-    product_id: "prod_UAaCKVatrLWJsX",
+    price_id: import.meta.env.VITE_STRIPE_PRICE_STUDENT ?? "",
     solvesPerDay: Infinity,
     description: "",
     features: [
@@ -38,8 +36,7 @@ export const TIERS = {
     price: "$15.99",
     priceAmount: 15.99,
     interval: "mo",
-    price_id: "price_1TCF4JBPtYqfoYvYSG8WimhF",
-    product_id: "prod_UAaEzyix3hg4pW",
+    price_id: import.meta.env.VITE_STRIPE_PRICE_PRO ?? "",
     solvesPerDay: Infinity,
     popular: true,
     description: "",
@@ -59,8 +56,7 @@ export const TIERS = {
     price: "$89.99",
     priceAmount: 89.99,
     interval: "mo",
-    price_id: "price_1TCF6CBPtYqfoYvYJz7gMASv",
-    product_id: "prod_UAaGOQMSCoEtWs",
+    price_id: import.meta.env.VITE_STRIPE_PRICE_TEAM ?? "",
     solvesPerDay: Infinity,
     description: "",
     features: [],
@@ -70,14 +66,9 @@ export const TIERS = {
 
 export type TierKey = keyof typeof TIERS;
 
-// Map price_id → tier key
+// Map price_id → tier key, skipping prices that are not set
 export const PRICE_TO_TIER: Record<string, TierKey> = Object.fromEntries(
-  Object.entries(TIERS).map(([key, tier]) => [tier.price_id, key as TierKey])
-) as Record<string, TierKey>;
-
-// Map product_id → tier key
-export const PRODUCT_TO_TIER: Record<string, TierKey> = Object.fromEntries(
-  Object.entries(TIERS).map(([key, tier]) => [tier.product_id, key as TierKey])
+  Object.entries(TIERS).filter(([, tier]) => tier.price_id).map(([key, tier]) => [tier.price_id, key as TierKey])
 ) as Record<string, TierKey>;
 
 // Feature access by tier

@@ -62,7 +62,7 @@ Capture phone screenshots at 1080×1920 or the Play-required phone size. Do not 
 - [ ] `manifest.webmanifest` start_url and scope are `/`
 - [ ] 192, 512, and maskable icons resolve
 - [ ] `/.well-known/assetlinks.json` contains the Play App Signing SHA-256
-- [ ] Digital Asset Links tester reports a match for `com.barbihartl.circuitsage`
+- [ ] Digital Asset Links tester reports a match for `com.autodration.circuitsage`
 - [ ] Offline shell loads `/` after one online visit
 - [ ] Internal testing track only
 - [ ] Payments remain off
@@ -97,11 +97,12 @@ Target: Everyone / PEGI 3 equivalent, pending the Play questionnaire.
 
 Use the published HTTPS origin after the site is live. Until then, do not submit the listing.
 
-- Privacy: `https://YOUR_PUBLISHED_ORIGIN/privacy`
-- Terms: `https://YOUR_PUBLISHED_ORIGIN/terms`
-- Contact: `https://YOUR_PUBLISHED_ORIGIN/contact`
+- Privacy: `https://circuitsage.autodration.com/privacy`
+- Terms: `https://circuitsage.autodration.com/terms`
+- Contact page: `https://circuitsage.autodration.com/contact`
+- Contact: Autodration LLC, Michigan, contact@autodration.com
 
-Replace `YOUR_PUBLISHED_ORIGIN` with the live domain. Do not use a Lovable preview host for the Play listing.
+Do not use a Lovable preview host for the Play listing.
 
 ## Android TWA / AAB build
 
@@ -109,8 +110,8 @@ Circuit Sage is a PWA. The Play package is a Trusted Web Activity.
 
 1. Publish the web app on HTTPS with `manifest.webmanifest`, `/icon-192.png`, `/icon-512.png`, `/icon-512-maskable.png`, and `/.well-known/assetlinks.json`.
 2. Install Bubblewrap: `npm i -g @bubblewrap/cli`
-3. `bubblewrap init --manifest https://YOUR_PUBLISHED_ORIGIN/manifest.webmanifest`
-4. Package name suggestion: `com.barbihartl.circuitsage`
+3. `bubblewrap init --manifest https://circuitsage.autodration.com/manifest.webmanifest`
+4. Package name: `com.autodration.circuitsage`
 5. Build: `bubblewrap build`
 6. The signed artifact is `app-release-bundle.aab`
 7. Copy the Play App Signing SHA-256 into `public/.well-known/assetlinks.json`, replacing `REPLACE_WITH_PLAY_APP_SIGNING_SHA256`

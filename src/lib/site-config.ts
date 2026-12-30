@@ -3,8 +3,8 @@ export const SUPPORT_EMAIL = "contact@autodration.com";
 export const SITE_NAME = "Circuit Sage";
 export const COPYRIGHT_LINE = "© 2026 Barbi Hartl · Traverse City, Michigan";
 export const SOLVER_PATH = "/app";
-/** Set this to the published HTTPS origin before Play submission and sitemap pings. */
-export const PUBLIC_SITE_ORIGIN = "";
+/** The public address, used for canonical links. Keep sitemap.xml and robots.txt in step. */
+export const PUBLIC_SITE_ORIGIN = "https://circuitsage.autodration.com";
 
 export const PUBLIC_ROUTES = [
   "/",

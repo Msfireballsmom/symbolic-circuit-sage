@@ -44,6 +44,10 @@ const PricingPage = () => {
       navigate("/auth");
       return;
     }
+    if (!TIERS[tier].price_id) {
+      toast({ title: "This plan is not available yet", variant: "destructive" });
+      return;
+    }
     setLoadingTier(tier);
     try {
       const { data, error } = await supabase.functions.invoke("create-checkout", {
