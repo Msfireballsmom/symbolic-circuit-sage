@@ -20,6 +20,9 @@ serve(async (req) => {
     logStep("Function started");
     const stripeKey = Deno.env.get("STRIPE_SECRET_KEY");
     if (!stripeKey) throw new Error("STRIPE_SECRET_KEY is not set");
+    // Return links use the configured site, never the caller's Origin header.
+    const siteUrl = (Deno.env.get("SITE_URL") ?? "").replace(/\/+$/, "");
+    if (!siteUrl) throw new Error("SITE_URL is not set");
 
     const authHeader = req.headers.get("Authorization");
     if (!authHeader?.startsWith("Bearer ")) {
@@ -79,8 +82,8 @@ serve(async (req) => {
       customer_email: customerId ? undefined : user.email,
       line_items: [{ price: priceId, quantity: 1 }],
       mode: "subscription",
-      success_url: `${req.headers.get("origin")}/?checkout=success`,
-      cancel_url: `${req.headers.get("origin")}/pricing?checkout=cancelled`,
+      success_url: `${siteUrl}/?checkout=success`,
+      cancel_url: `${siteUrl}/pricing?checkout=cancelled`,
     });
 
     logStep("Checkout session created", { sessionId: session.id });

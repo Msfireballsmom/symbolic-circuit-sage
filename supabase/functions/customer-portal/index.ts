@@ -20,6 +20,9 @@ serve(async (req) => {
     logStep("Function started");
     const stripeKey = Deno.env.get("STRIPE_SECRET_KEY");
     if (!stripeKey) throw new Error("STRIPE_SECRET_KEY is not set");
+    // Return links use the configured site, never the caller's Origin header.
+    const siteUrl = (Deno.env.get("SITE_URL") ?? "").replace(/\/+$/, "");
+    if (!siteUrl) throw new Error("SITE_URL is not set");
 
     const supabaseClient = createClient(
       Deno.env.get("SUPABASE_URL") ?? "",
@@ -42,10 +45,9 @@ serve(async (req) => {
     if (customers.data.length === 0) throw new Error("No Stripe customer found");
 
     const customerId = customers.data[0].id;
-    const origin = req.headers.get("origin") || "http://localhost:3000";
     const portalSession = await stripe.billingPortal.sessions.create({
       customer: customerId,
-      return_url: `${origin}/`,
+      return_url: `${siteUrl}/`,
     });
 
     logStep("Portal session created", { url: portalSession.url });
