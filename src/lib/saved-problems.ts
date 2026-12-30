@@ -31,9 +31,14 @@ export type SavedProblem = z.infer<typeof savedSchema>;
 const UNIT = { resistor: 'Ω', voltage_source: 'V', current_source: 'A' } as const;
 const PREFIX = { resistor: 'R', voltage_source: 'V', current_source: 'I' } as const;
 
+/** The name shown for a component: its type letter and its place in the list, e.g. R2. */
+export function componentName(type: SavedDCComponent['type'], index: number): string {
+  return `${PREFIX[type]}${index + 1}`;
+}
+
 /** One line per component, in the same naming the DC Nodal sketch uses. */
 export function describeDCComponents(components: SavedDCComponent[]): string[] {
-  return components.map((c, i) => `${PREFIX[c.type]}${i + 1} = ${c.value} ${UNIT[c.type]}, node ${c.nodeA} → node ${c.nodeB}`);
+  return components.map((c, i) => `${componentName(c.type, i)} = ${c.value} ${UNIT[c.type]}, node ${c.nodeA} → node ${c.nodeB}`);
 }
 
 /** Entries that do not validate are dropped rather than repaired or guessed. */

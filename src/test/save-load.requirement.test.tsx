@@ -45,7 +45,7 @@ describe('A saved circuit or problem can be opened again and solved', () => {
     expect(field('R3 value', activePanel()).value).toBe('3000');
     await click(button('Solve Circuit'));
     // 12 V across 1 kΩ + 3 kΩ: V2 = 12 × 3000 / 4000 = 9 V.
-    const v2 = Array.from(activePanel().querySelectorAll('span')).find(s => text(s) === 'V2');
+    const v2 = Array.from(activePanel().querySelectorAll('span')).find(s => text(s) === 'Node 2 voltage');
     expect(text(v2?.nextElementSibling)).toBe('9 V');
   });
 

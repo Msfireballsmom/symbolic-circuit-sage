@@ -10,7 +10,7 @@ import { NodeVoltageGraph } from "./ResultGraph";
 import NetlistSketch from "./NetlistSketch";
 import { Plus, Trash2, Play, Zap, Bookmark } from "lucide-react";
 import { formatQuantity } from "@/lib/quantity";
-import { addSaved, describeDCComponents, SAVED_TITLE_MAX, type SavedDCComponent } from "@/lib/saved-problems";
+import { addSaved, componentName, describeDCComponents, SAVED_TITLE_MAX, type SavedDCComponent } from "@/lib/saved-problems";
 import { useToast } from "@/components/ui/use-toast";
 
 type EditableComponent = DCComponent & { id: string };
@@ -125,7 +125,7 @@ const DCAnalysisTab = ({ initialComponents }: { initialComponents?: SavedDCCompo
         </div>
 
         <NetlistSketch
-          edges={components.map((comp, index) => ({ label: `${comp.type === 'voltage_source' ? 'V' : comp.type === 'current_source' ? 'I' : 'R'}${index + 1}`, nodeA: comp.nodeA, nodeB: comp.nodeB }))}
+          edges={components.map((comp, index) => ({ label: componentName(comp.type, index), nodeA: comp.nodeA, nodeB: comp.nodeB }))}
           caption="Nodes you entered. Node 0 is ground. This drawing is the netlist, not a separate solver."
         />
 
@@ -162,7 +162,7 @@ const DCAnalysisTab = ({ initialComponents }: { initialComponents?: SavedDCCompo
             <div className="flex flex-wrap gap-3">
               {result.nodeVoltages.map(nv => (
                 <div key={nv.node} className="px-4 py-2 rounded-md bg-primary/10 border border-primary/30">
-                  <span className="text-xs text-muted-foreground">V{nv.node}</span>
+                  <span className="text-xs text-muted-foreground">Node {nv.node} voltage</span>
                   <p className="text-lg font-mono font-bold text-primary glow-text">{formatQuantity(nv.voltage, 'V')}</p>
                 </div>
               ))}
@@ -174,7 +174,7 @@ const DCAnalysisTab = ({ initialComponents }: { initialComponents?: SavedDCCompo
                 <div className="flex flex-wrap gap-3">
                   {result.branchCurrents.map((bc, i) => (
                     <div key={i} className="px-4 py-2 rounded-md bg-muted/50 border border-border">
-                      <span className="text-xs text-muted-foreground">I({bc.component})</span>
+                      <span className="text-xs text-muted-foreground">Current through {componentName(components[i].type, i)}</span>
                       <p className="text-base font-mono font-bold text-foreground">{formatQuantity(bc.current, 'A')}</p>
                     </div>
                   ))}
@@ -214,7 +214,7 @@ const DCAnalysisTab = ({ initialComponents }: { initialComponents?: SavedDCCompo
           <div className="p-4 rounded-lg bg-card border border-border">
             <h4 className="text-xs font-semibold text-muted-foreground mb-1">Node Voltage Graph</h4>
             <NodeVoltageGraph
-              data={result.nodeVoltages.map(nv => ({ label: `V${nv.node}`, value: nv.voltage }))}
+              data={result.nodeVoltages.map(nv => ({ label: `Node ${nv.node}`, value: nv.voltage }))}
             />
           </div>
 
@@ -226,8 +226,8 @@ const DCAnalysisTab = ({ initialComponents }: { initialComponents?: SavedDCCompo
               title="DC Nodal Analysis"
               inputs={describeDCComponents(components.map(({ type, value, nodeA, nodeB }) => ({ type, value, nodeA, nodeB })))}
               results={[
-                ...result.nodeVoltages.map(nv => ({ label: `V${nv.node}`, value: formatQuantity(nv.voltage, 'V') })),
-                ...result.branchCurrents.map(bc => ({ label: `I(${bc.component})`, value: formatQuantity(bc.current, 'A') })),
+                ...result.nodeVoltages.map(nv => ({ label: `Node ${nv.node} voltage`, value: formatQuantity(nv.voltage, 'V') })),
+                ...result.branchCurrents.map((bc, i) => ({ label: `Current through ${componentName(components[i].type, i)}`, value: formatQuantity(bc.current, 'A') })),
                 { label: 'Power delivered by sources', value: formatQuantity(result.powerBalance.delivered, 'W') },
                 { label: 'Power absorbed', value: formatQuantity(result.powerBalance.absorbed, 'W') },
               ]}
