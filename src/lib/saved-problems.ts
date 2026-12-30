@@ -36,6 +36,11 @@ export function componentName(type: SavedDCComponent['type'], index: number): st
   return `${PREFIX[type]}${index + 1}`;
 }
 
+/** Swaps the solver's internal names (resistor_2) for the names shown on the page (R2). */
+export function withComponentNames(text: string): string {
+  return text.replace(/\b(resistor|voltage_source|current_source)_(\d+)\b/g, (_, type: SavedDCComponent['type'], n: string) => `${PREFIX[type]}${n}`);
+}
+
 /** One line per component, in the same naming the DC Nodal sketch uses. */
 export function describeDCComponents(components: SavedDCComponent[]): string[] {
   return components.map((c, i) => `${componentName(c.type, i)} = ${c.value} ${UNIT[c.type]}, node ${c.nodeA} → node ${c.nodeB}`);

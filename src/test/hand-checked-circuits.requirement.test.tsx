@@ -27,6 +27,7 @@ describe('DC answers match hand calculations', () => {
     expect(read('Node 2 voltage')).toBe('8 V'); // 12 × 2000 / 3000
     expect(read('Current through R2')).toBe('0.004 A'); // 12 / 3000
     expect(text(container)).toContain('Power Balance: Verified');
+    expect(text(container)).not.toMatch(/(resistor|source)_\d/);
   });
 
   it('A 2 mA source into two parallel 1 kΩ resistors gives 1 V and 1 mA in each', async () => {

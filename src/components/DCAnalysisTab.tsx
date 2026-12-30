@@ -10,7 +10,7 @@ import { NodeVoltageGraph } from "./ResultGraph";
 import NetlistSketch from "./NetlistSketch";
 import { Plus, Trash2, Play, Zap, Bookmark } from "lucide-react";
 import { formatQuantity } from "@/lib/quantity";
-import { addSaved, componentName, describeDCComponents, SAVED_TITLE_MAX, type SavedDCComponent } from "@/lib/saved-problems";
+import { addSaved, componentName, describeDCComponents, SAVED_TITLE_MAX, withComponentNames, type SavedDCComponent } from "@/lib/saved-problems";
 import { useToast } from "@/components/ui/use-toast";
 
 type EditableComponent = DCComponent & { id: string };
@@ -151,7 +151,7 @@ const DCAnalysisTab = ({ initialComponents }: { initialComponents?: SavedDCCompo
 
       {error && (
         <div role="alert" className="p-3 rounded-lg bg-destructive/10 border border-destructive/30 text-destructive text-sm font-mono">
-          Error: {error}
+          Error: {withComponentNames(error)}
         </div>
       )}
 
@@ -221,7 +221,7 @@ const DCAnalysisTab = ({ initialComponents }: { initialComponents?: SavedDCCompo
           {result.matrix.G.length > 0 && <MatrixDisplay G={result.matrix.G} I={result.matrix.I} labels={result.matrix.labels} />}
           <div className="p-4 rounded-lg bg-card border border-border">
             <StepDisplay
-              steps={result.steps}
+              steps={result.steps.map(withComponentNames)}
               verification="verified"
               title="DC Nodal Analysis"
               inputs={describeDCComponents(components.map(({ type, value, nodeA, nodeB }) => ({ type, value, nodeA, nodeB })))}
