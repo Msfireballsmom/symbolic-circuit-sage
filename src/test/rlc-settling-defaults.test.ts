@@ -42,8 +42,8 @@ describe('RLC settling defaults and recovery', () => {
 
   it('still throws for genuinely nonphysical input, including during suggestion', () => {
     const input = { ...defaultRLCInput(), L: -0.05 };
-    expect(() => solveRLC(input)).toThrow(/positive finite/);
-    expect(() => suggestRLCFinalTime(input)).toThrow(/positive finite/);
+    expect(() => solveRLC(input)).toThrow(/positive finite|greater than zero/);
+    expect(() => suggestRLCFinalTime(input)).toThrow(/positive finite|greater than zero/);
   });
 
   it.each([

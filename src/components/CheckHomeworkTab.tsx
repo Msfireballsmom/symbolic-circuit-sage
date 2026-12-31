@@ -1,5 +1,6 @@
-import { errorMessage } from '@/lib/utils';
-import { parseQuantity } from "@/lib/quantity";
+import { useCountSolve } from "@/hooks/useFreeRun";
+import { errorMessage } from "@/lib/utils";
+import { parseField } from "@/lib/quantity";
 import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -39,6 +40,7 @@ const CheckHomeworkTab = () => {
   const [inputs, setInputs] = useState<Record<string, string>>({});
   const [studentAnswers, setStudentAnswers] = useState<Record<string, string>>({});
   const [comparison, setComparison] = useState<ComparisonResult[] | null>(null);
+  useCountSolve(comparison !== null);
   const [steps, setSteps] = useState<string[] | null>(null);
   const [error, setError] = useState('');
   const [checking, setChecking] = useState(false);
@@ -143,12 +145,12 @@ const CheckHomeworkTab = () => {
         const given: Record<string, number> = {};
         for (const field of getInputFields()) {
           if (!inputs[field.key] && field.key === 'R3') continue;
-          given[field.key] = parseQuantity(inputs[field.key] ?? '', units[field.key] ?? '');
+          given[field.key] = parseField(inputs[field.key] ?? '', { label: `Given ${field.label ?? field.key}`, unit: units[field.key] === 'unitless' ? '' : (units[field.key] ?? ''), positive: ['R','R1','R2','R3','C','L','f'].includes(field.key) });
         }
         const student: Record<string, number> = {};
         for (const field of getAnswerFields()) {
           if (!studentAnswers[field.key] && (field.key === 'P' && problemType === 'ohms_law')) continue;
-          student[field.key] = parseQuantity(studentAnswers[field.key] ?? '', units[field.key] ?? '');
+          student[field.key] = parseField(studentAnswers[field.key] ?? '', { label: `Your answer ${field.label ?? field.key}`, unit: units[field.key] === 'unitless' ? '' : (units[field.key] ?? '') });
         }
         const graded = gradeHomework(problemType as HomeworkKind, given, student);
         comparisons.push(...graded.comparisons);

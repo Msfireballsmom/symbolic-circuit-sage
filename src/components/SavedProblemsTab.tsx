@@ -1,12 +1,12 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { Bookmark, Trash2, Search, Clock, Tag, FolderOpen, ExternalLink } from "lucide-react";
+import { Bookmark, Trash2, Download, Upload, Search, Clock, Tag, FolderOpen, ExternalLink } from "lucide-react";
 import { useToast } from '@/components/ui/use-toast';
 import {
-  addSaved, readSaved, writeSaved, describeDCComponents,
+  addSaved, readSaved, writeSaved, describeDCComponents, exportSavedBackup, importSavedBackup,
   SAVED_TEXT_MAX, SAVED_TITLE_MAX, type SavedProblem,
 } from '@/lib/saved-problems';
 
@@ -28,6 +28,33 @@ const SavedProblemsTab = ({ onOpen }: { onOpen?: (problem: SavedProblem) => void
   const [newCategory, setNewCategory] = useState('DC');
   const [showAdd, setShowAdd] = useState(false);
   const [formError, setFormError] = useState('');
+  const [backupNote, setBackupNote] = useState('');
+  const importRef = useRef<HTMLInputElement>(null);
+
+  const exportBackup = () => {
+    const blob = new Blob([exportSavedBackup(problems)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `circuit-sage-saved-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setBackupNote(`Exported ${problems.length} saved item${problems.length === 1 ? '' : 's'}.`);
+  };
+
+  const importBackup = async (file: File | undefined) => {
+    if (!file) return;
+    const outcome = importSavedBackup(await file.text());
+    if (outcome.ok === false) {
+      setBackupNote(outcome.reason);
+    } else {
+      setProblems(readSaved());
+      setBackupNote(`Imported ${outcome.added} item${outcome.added === 1 ? '' : 's'}${outcome.skipped ? `, skipped ${outcome.skipped} already here` : ''}${outcome.invalid ? `, ignored ${outcome.invalid} unreadable` : ''}.`);
+    }
+    if (importRef.current) importRef.current.value = '';
+  };
 
   useEffect(() => { setProblems(readSaved()); }, []);
 
@@ -97,6 +124,16 @@ const SavedProblemsTab = ({ onOpen }: { onOpen?: (problem: SavedProblem) => void
           >
             {showAdd ? 'Cancel' : '+ Add note'}
           </Button>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 mb-3">
+          <Button variant="outline" size="sm" className="text-xs gap-1" onClick={exportBackup} disabled={problems.length === 0}>
+            <Download className="w-3.5 h-3.5" aria-hidden="true" /> Export backup
+          </Button>
+          <Button variant="outline" size="sm" className="text-xs gap-1" onClick={() => importRef.current?.click()}>
+            <Upload className="w-3.5 h-3.5" aria-hidden="true" /> Import backup
+          </Button>
+          <input ref={importRef} type="file" accept="application/json,.json" className="hidden" aria-label="Import saved backup file" onChange={e => void importBackup(e.target.files?.[0])} />
+          {backupNote && <span role="status" className="text-xs text-muted-foreground">{backupNote}</span>}
         </div>
         <p className="text-xs text-muted-foreground mb-4">
           Kept only in this browser. Circuits saved from DC Nodal and text saved from Snap &amp; Solve can be opened again;

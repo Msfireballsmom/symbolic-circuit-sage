@@ -1,3 +1,4 @@
+import { useCountSolve } from "@/hooks/useFreeRun";
 import { errorMessage } from '@/lib/utils';
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -10,58 +11,81 @@ import StepDisplay from "./StepDisplay";
 import MatrixDisplay from "./MatrixDisplay";
 import NetlistSketch from "./NetlistSketch";
 import { Plus, Trash2, Play, GitBranch } from "lucide-react";
+import { parseField, formatEngineering } from "@/lib/quantity";
+import PreviousReport from "./PreviousReport";
 
-const parseMeshes = (text: string): number[] =>
-  text.split(',').map(s => /^\d+$/.test(s.trim()) ? Number(s.trim()) : NaN);
+type MeshRow = Omit<MeshComponent, 'value'> & { valueText: string; meshesText: string };
+const toRow = (c: MeshComponent): MeshRow => ({ ...c, valueText: String(c.value), meshesText: c.meshes.join(',') });
 
-/** Keeps what was typed, so "1," stays on screen while the second mesh number is still coming. */
-const MeshListInput = ({ label, meshes, onChange, ...rest }: { label: string; meshes: number[]; onChange: (meshes: number[]) => void; className?: string; placeholder?: string }) => {
-  const [text, setText] = useState(meshes.join(','));
-  const shown = parseMeshes(text).join(',') === meshes.join(',') ? text : meshes.join(',');
-  return <Input {...rest} aria-label={label} value={shown} onChange={e => { setText(e.target.value); onChange(parseMeshes(e.target.value)); }} />;
-};
+/** Parse typed rows into solver components, naming the row and field in any error. */
+function parseMeshRows(rows: MeshRow[], numMeshes: number): MeshComponent[] {
+  return rows.map((row, i) => {
+    const name = row.label?.trim() || `row ${i + 1}`;
+    const value = parseField(row.valueText, { label: `${name} value`, unit: row.type === 'resistor' ? 'Ω' : 'V', positive: row.type === 'resistor' });
+    const parts = row.meshesText.split(',').map(x => x.trim()).filter((x, idx, arr) => !(x === '' && arr.length === 1));
+    if (!parts.length || parts.some(x => !/^\d+$/.test(x))) throw new Error(`${name} meshes: “${row.meshesText}” is not a mesh list. Enter one mesh like 1, or two shared meshes like 1,2.`);
+    const meshes = parts.map(Number);
+    const bad = meshes.find(m => m < 1 || m > numMeshes);
+    if (bad !== undefined) throw new Error(`${name} meshes: mesh ${bad} does not exist. This circuit has meshes 1 to ${numMeshes}.`);
+    return { type: row.type, value, meshes, label: row.label };
+  });
+}
 
 const MeshAnalysisTab = () => {
   const [numMeshes, setNumMeshes] = useState(2);
-  const [components, setComponents] = useState<MeshComponent[]>([
+  const [components, setComponents] = useState<MeshRow[]>(() => ([
     { type: 'voltage_source', value: 12, meshes: [1], label: 'Vs' },
     { type: 'resistor', value: 1000, meshes: [1], label: 'R1' },
     { type: 'resistor', value: 2000, meshes: [1, 2], label: 'R2' },
     { type: 'resistor', value: 3000, meshes: [2], label: 'R3' },
-  ]);
+  ] as MeshComponent[]).map(toRow));
   const [result, setResult] = useState<MeshResult | null>(null);
+  useCountSolve(result !== null);
+  const [previous, setPrevious] = useState<MeshResult | null>(null);
+  const markEdited = () => {
+    if (result) setPrevious(result);
+    setResult(null);
+  };
   const [error, setError] = useState('');
 
   const addComponent = () => {
-    setComponents([...components, { type: 'resistor', value: 1000, meshes: [1], label: `R${components.length + 1}` }]);
+    markEdited();
+    setComponents([...components, toRow({ type: 'resistor', value: 1000, meshes: [1], label: `R${components.length + 1}` })]);
   };
 
   const removeComponent = (i: number) => {
+    markEdited();
     setComponents(components.filter((_, idx) => idx !== i));
   };
 
-  const updateComponent = (i: number, field: string, val: string | number | number[]) => {
+  const updateComponent = (i: number, field: string, val: string) => {
+    markEdited();
     const updated = [...components];
     if (field === 'type') {
       updated[i] = { ...updated[i], type: val as MeshComponent['type'] };
     } else if (field === 'meshes') {
-      updated[i] = { ...updated[i], meshes: val as number[] };
+      updated[i] = { ...updated[i], meshesText: val };
     } else if (field === 'value') {
-      updated[i] = { ...updated[i], value: String(val).trim() ? Number(val) : NaN };
+      updated[i] = { ...updated[i], valueText: val };
     } else if (field === 'label') {
-      updated[i] = { ...updated[i], label: val as string };
+      updated[i] = { ...updated[i], label: val };
     }
     setComponents(updated);
   };
 
+  let parsedRows: MeshComponent[] = [];
+  let parseError = '';
+  try { parsedRows = parseMeshRows(components, numMeshes); } catch (e) { parseError = e instanceof Error ? e.message : 'Check the mesh rows.'; }
+
   let sketch: ReturnType<typeof realizeMesh> | null = null;
   let sketchError = '';
-  try { sketch = realizeMesh(numMeshes, components); } catch (error) { sketchError = error instanceof Error ? error.message : 'This mesh list is not a verified row.'; }
+  try { if (parseError) throw new Error(parseError); sketch = realizeMesh(numMeshes, parsedRows); } catch (error) { sketchError = error instanceof Error ? error.message : 'This mesh list is not a verified row.'; }
 
   const solve = () => {
     try {
       setError('');
-      setResult(solveMesh(numMeshes, components));
+      setResult(solveMesh(numMeshes, parseMeshRows(components, numMeshes)));
+      setPrevious(null);
     } catch (e) {
       setError(errorMessage(e));
       setResult(null);
@@ -83,7 +107,8 @@ const MeshAnalysisTab = () => {
 
         <div className="mb-4">
           <Label className="text-xs text-muted-foreground">Number of Meshes</Label>
-          <Select value={String(numMeshes)} onValueChange={v => setNumMeshes(parseInt(v))}>
+          <Select value={String(numMeshes)} onValueChange={v => { markEdited(); setNumMeshes(parseInt(v)); }}>
+
             <SelectTrigger aria-label="Number of Meshes" className="h-8 text-xs w-32"><SelectValue /></SelectTrigger>
             <SelectContent>
               {[2, 3, 4, 5].map(n => (
@@ -117,18 +142,18 @@ const MeshAnalysisTab = () => {
               <div className="w-24">
                 <Label className="text-xs text-muted-foreground">Value</Label>
                 <Input aria-label="Value"
-                  type="number"
-                  value={Number.isFinite(comp.value) ? comp.value : ''}
+                  type="text"
+                  inputMode="decimal"
+                  value={comp.valueText}
                   onChange={e => updateComponent(i, 'value', e.target.value)}
                   className="h-8 text-xs font-mono"
                 />
               </div>
               <div className="w-28">
                 <Label className="text-xs text-muted-foreground">Meshes (e.g. 1,2)</Label>
-                <MeshListInput
-                  label={`Meshes for ${comp.label || `component ${i + 1}`}`}
-                  meshes={comp.meshes}
-                  onChange={meshes => updateComponent(i, 'meshes', meshes)}
+                <Input aria-label={`Meshes for ${comp.label || `component ${i + 1}`}`}
+                  value={comp.meshesText}
+                  onChange={e => updateComponent(i, 'meshes', e.target.value)}
                   className="h-8 text-xs font-mono"
                   placeholder="1 or 1,2"
                 />
@@ -165,10 +190,7 @@ const MeshAnalysisTab = () => {
                 <div key={mc.mesh} className="px-4 py-2 rounded-md bg-primary/10 border border-primary/30">
                   <span className="text-xs text-muted-foreground">i{mc.mesh}</span>
                   <p className="text-lg font-mono font-bold text-primary glow-text">
-                    {mc.current.toFixed(6)} A
-                  </p>
-                  <p className="text-xs font-mono text-muted-foreground">
-                    {(mc.current * 1000).toFixed(3)} mA
+                    {formatEngineering(mc.current, 'A')}
                   </p>
                 </div>
               ))}
@@ -180,18 +202,18 @@ const MeshAnalysisTab = () => {
                 <thead>
                   <tr className="border-b border-border">
                     <th className="text-left py-1.5 text-muted-foreground">Component</th>
-                    <th className="text-right py-1.5 text-muted-foreground">Current (A)</th>
-                    <th className="text-right py-1.5 text-muted-foreground">Voltage (V)</th>
-                    <th className="text-right py-1.5 text-muted-foreground">Power (W)</th>
+                    <th className="text-right py-1.5 text-muted-foreground">Current</th>
+                    <th className="text-right py-1.5 text-muted-foreground">Voltage</th>
+                    <th className="text-right py-1.5 text-muted-foreground">Power</th>
                   </tr>
                 </thead>
                 <tbody>
                   {result.branchCurrents.map((bc, i) => (
                     <tr key={i} className="border-b border-border/50">
                       <td className="py-1.5 text-equation">{bc.label}</td>
-                      <td className="text-right py-1.5 text-equation">{bc.current.toFixed(6)}</td>
-                      <td className="text-right py-1.5 text-equation">{bc.voltage.toFixed(4)}</td>
-                      <td className="text-right py-1.5 text-equation">{bc.power.toFixed(6)}</td>
+                      <td className="text-right py-1.5 text-equation">{formatEngineering(bc.current, 'A')}</td>
+                      <td className="text-right py-1.5 text-equation">{formatEngineering(bc.voltage, 'V')}</td>
+                      <td className="text-right py-1.5 text-equation">{formatEngineering(bc.power, 'W')}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -207,7 +229,7 @@ const MeshAnalysisTab = () => {
           </div>
 
           {sketch && <NetlistSketch edges={sketch.edges.filter(edge => edge.kind !== 'wire').map(edge => ({ label: edge.label, nodeA: edge.nodeA, nodeB: edge.nodeB }))} positions={sketch.positions} caption="Row equivalent used for the nodal cross-check. Node 0 is the outer rail. Shared branches run from a junction to that rail." />}
-          <MatrixDisplay G={result.matrix.R} I={result.matrix.V} labels={result.matrix.labels} />
+          <MatrixDisplay G={result.matrix.R} I={result.matrix.V} labels={result.matrix.labels} title="Mesh Resistance Matrix [R][I] = [V]" />
           
           <div className="p-4 rounded-lg bg-card border border-border">
             <StepDisplay
@@ -221,6 +243,9 @@ const MeshAnalysisTab = () => {
             />
           </div>
         </div>
+      )}
+      {!result && previous && (
+        <PreviousReport steps={previous.steps} title="Mesh Analysis" />
       )}
     </div>
   );

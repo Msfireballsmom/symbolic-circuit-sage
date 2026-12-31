@@ -9,6 +9,9 @@ import RLCTransientTab from "@/components/RLCTransientTab";
 import CircuitSagePanel from "@/components/CircuitSagePanel";
 import SavedProblemsTab from "@/components/SavedProblemsTab";
 import TierGate from "@/components/TierGate";
+import { useAuth } from "@/hooks/useAuth";
+import { AUTH_ENABLED, PAYMENTS_ENABLED } from "@/lib/feature-flags";
+import { TAB_TIER_REQUIREMENTS, tierMeetsRequirement } from "@/lib/tier-config";
 import TestModeBanner from "@/components/TestModeBanner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Zap, Timer, BookOpen, Activity, Bookmark, FileText, Crown, GitBranch, Waves, BarChart3, Sigma, Calculator, BookCheck } from "lucide-react";
@@ -62,8 +65,12 @@ const Index = () => {
     }
   };
 
-  // Payments are not live yet: no tab shows a lock until Stripe launches.
-  const isLocked = (_tabId: string) => false;
+  const { subscription } = useAuth();
+  // A crown marks tabs the current plan does not include. TierGate does the locking.
+  const isLocked = (tabId: string) => {
+    const required = TAB_TIER_REQUIREMENTS[tabId];
+    return AUTH_ENABLED && PAYMENTS_ENABLED && !!required && !tierMeetsRequirement(subscription?.tier ?? null, required);
+  };
 
   return (
     <div className="min-h-screen bg-background grid-bg">
@@ -93,7 +100,7 @@ const Index = () => {
       {/* Solver Tabs */}
       <main className="container px-4 py-8">
         <Tabs value={activeTab} onValueChange={chooseTab} className="space-y-6">
-          <TabsList aria-label="Solvers" className="bg-card border border-border h-auto p-1 flex-wrap justify-start">
+          <TabsList aria-label="Solvers" className="bg-card border border-border h-auto p-1 w-full flex-nowrap justify-start overflow-x-auto overscroll-x-contain [scrollbar-width:thin] [&>*]:shrink-0">
             {import.meta.env.DEV && <TabsTrigger value="coverage" className="text-xs">ET310 Coverage</TabsTrigger>}
             <TabsTrigger value="dc" className="gap-2 min-h-10 text-xs sm:text-sm data-[state=active]:bg-primary/10 data-[state=active]:text-primary">
               <Zap className="w-4 h-4" />
@@ -103,10 +110,12 @@ const Index = () => {
             <TabsTrigger value="mesh" className="gap-2 min-h-10 text-xs sm:text-sm data-[state=active]:bg-primary/10 data-[state=active]:text-primary">
               <GitBranch className="w-4 h-4" />
               Mesh
+              {isLocked("mesh") && <Crown className="w-3 h-3 text-primary/50" />}
             </TabsTrigger>
             <TabsTrigger value="ac" className="gap-2 min-h-10 text-xs sm:text-sm data-[state=active]:bg-primary/10 data-[state=active]:text-primary">
               <Waves className="w-4 h-4" />
               <span className="hidden sm:inline">AC</span> Phasor
+              {isLocked("ac") && <Crown className="w-3 h-3 text-primary/50" />}
             </TabsTrigger>
             <TabsTrigger value="transient" className="gap-2 min-h-10 text-xs sm:text-sm data-[state=active]:bg-primary/10 data-[state=active]:text-primary">
               <Timer className="w-4 h-4" />
@@ -121,10 +130,12 @@ const Index = () => {
             <TabsTrigger value="bode" className="gap-2 min-h-10 text-xs sm:text-sm data-[state=active]:bg-primary/10 data-[state=active]:text-primary">
               <BarChart3 className="w-4 h-4" />
               Bode
+              {isLocked("bode") && <Crown className="w-3 h-3 text-primary/50" />}
             </TabsTrigger>
             <TabsTrigger value="laplace" className="gap-2 min-h-10 text-xs sm:text-sm data-[state=active]:bg-primary/10 data-[state=active]:text-primary">
               <Sigma className="w-4 h-4" />
               Laplace
+              {isLocked("laplace") && <Crown className="w-3 h-3 text-primary/50" />}
             </TabsTrigger>
             <TabsTrigger value="quick" className="gap-2 min-h-10 text-xs sm:text-sm data-[state=active]:bg-primary/10 data-[state=active]:text-primary">
               <Calculator className="w-4 h-4" />
@@ -133,6 +144,7 @@ const Index = () => {
             <TabsTrigger value="homework" className="gap-2 min-h-10 text-xs sm:text-sm data-[state=active]:bg-primary/10 data-[state=active]:text-primary">
               <BookCheck className="w-4 h-4" />
               Homework
+              {isLocked("homework") && <Crown className="w-3 h-3 text-primary/50" />}
             </TabsTrigger>
             <TabsTrigger value="sage" className="gap-2 min-h-10 text-xs sm:text-sm data-[state=active]:bg-accent/10 data-[state=active]:text-accent">
               <FileText className="w-4 h-4" />

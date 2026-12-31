@@ -19,12 +19,12 @@ describe("Public discovery files stay honest and crawlable", () => {
     expect(robots).toContain(`Sitemap: ${PUBLIC_SITE_ORIGIN}/sitemap.xml`);
   });
 
-  it("ships a Digital Asset Links template and the city-only copyright line", () => {
+  it("links the Android app by its real signing key and names Autodration LLC", () => {
     const assetlinks = readFileSync(resolve(process.cwd(), "public/.well-known/assetlinks.json"), "utf8");
     expect(assetlinks).toContain("android_app");
     expect(assetlinks).toContain("com.autodration.circuitsage");
-    expect(assetlinks).toContain("REPLACE_WITH_PLAY_APP_SIGNING_SHA256");
-    expect(COPYRIGHT_LINE).toBe("© 2026 Barbi Hartl · Traverse City, Michigan");
+    expect(assetlinks).toMatch(/"([0-9A-F]{2}:){31}[0-9A-F]{2}"/);
+    expect(COPYRIGHT_LINE).toBe("© 2026 Autodration LLC");
   });
 
   it("round-trips a shared solution payload", () => {

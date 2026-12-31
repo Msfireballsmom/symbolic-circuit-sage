@@ -8,6 +8,16 @@ afterEach(async () => {
   vi.restoreAllMocks();
 });
 
+const readBlobText = (blob: Blob): Promise<string> =>
+  typeof blob.text === 'function'
+    ? blob.text()
+    : new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result ?? ''));
+        reader.onerror = () => reject(reader.error);
+        reader.readAsText(blob);
+      });
+
 describe('A solved circuit can be exported as a report with its real results', () => {
   it('A student exports the default divider and the report lists the inputs, the solved values and the Verified status', async () => {
     const write = vi.fn();
@@ -20,7 +30,7 @@ describe('A solved circuit can be exported as a report with its real results', (
     expect(html).toContain('Status: Verified');
     expect(html).toContain('R2 = 1000 Ω, node 1 → node 2');
     expect(html).toContain('<td>Node 2 voltage</td><td><code>8 V</code></td>');
-    expect(html).toContain('<td>Power delivered by sources</td><td><code>0.048 W</code></td>');
+    expect(html).toContain('<td>Power delivered by sources</td><td><code>48 mW</code></td>');
     expect(html).toContain('Step-by-Step Solution');
   });
 
@@ -35,7 +45,7 @@ describe('A solved circuit can be exported as a report with its real results', (
     await click(button('Solve Circuit'));
     await click(button('Export report (print or save as PDF)'));
     expect(downloads).toEqual(['dc-nodal-analysis-circuit-sage.html']);
-    expect(await blobs[0].text()).toContain('<td>Node 2 voltage</td><td><code>8 V</code></td>');
+    expect(await readBlobText(blobs[0])).toContain('<td>Node 2 voltage</td><td><code>8 V</code></td>');
     expect(text(container)).toContain('the report was downloaded as a file instead');
   });
 

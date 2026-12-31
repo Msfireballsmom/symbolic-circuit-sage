@@ -67,7 +67,8 @@ serve(async (req) => {
     logStep("User authenticated", { email: user.email });
 
     const { priceId } = await req.json();
-    if (!priceId) throw new Error("priceId is required");
+    const allowed = (Deno.env.get("ALLOWED_PRICE_IDS") ?? "").split(",").map((id) => id.trim()).filter(Boolean);
+    if (typeof priceId !== "string" || !allowed.includes(priceId)) throw new Error("This price is not for sale");
     logStep("Price ID received", { priceId });
 
     const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });

@@ -32,34 +32,35 @@ function storageKey(userId: string, period: string) {
   return `circuit-sage:free-run:${userId}:${period}`;
 }
 
+function readUsed(key: string): boolean {
+  try {
+    return localStorage.getItem(key) === "used";
+  } catch {
+    return false;
+  }
+}
+
 export const FreeRunProvider = ({ children }: { children: ReactNode }) => {
   const { user } = useAuth();
   const period = currentPeriod();
   const userId = user?.id ?? "anonymous";
-  const [consumed, setConsumed] = useState(false);
-
-  useEffect(() => {
-    if (!AUTH_ENABLED) return;
-    try {
-      setConsumed(localStorage.getItem(storageKey(userId, period)) === "used");
-    } catch {
-      setConsumed(false);
-    }
-  }, [userId, period]);
+  const key = storageKey(userId, period);
+  // Read during render, so a used run is never shown as available for a moment.
+  const [usedKey, setUsedKey] = useState<string | null>(null);
+  const consumed = AUTH_ENABLED && (usedKey === key || readUsed(key));
 
   const markSolveCompleted = useCallback(() => {
-    if (!AUTH_ENABLED) return;
-    if (consumed) return;
+    if (!AUTH_ENABLED || consumed) return;
     try {
-      localStorage.setItem(storageKey(userId, period), "used");
+      localStorage.setItem(key, "used");
     } catch {
       /* storage unavailable — the run still counts for this session */
     }
-    setConsumed(true);
-  }, [consumed, userId, period]);
+    setUsedKey(key);
+  }, [consumed, key]);
 
   const value = useMemo<FreeRunState>(
-    () => ({ available: !AUTH_ENABLED || !consumed, consumed: AUTH_ENABLED && consumed, period, markSolveCompleted }),
+    () => ({ available: !consumed, consumed, period, markSolveCompleted }),
     [consumed, period, markSolveCompleted],
   );
 
@@ -70,4 +71,12 @@ export const useFreeRun = (): FreeRunState => {
   const ctx = useContext(FreeRunContext);
   if (!ctx) throw new Error("useFreeRun must be used within FreeRunProvider");
   return ctx;
+};
+
+/** Counts the free run once a solver shows a result. Quick calculators and the reference sheet never call this. */
+export const useCountSolve = (finished: boolean): void => {
+  const mark = useContext(FreeRunContext)?.markSolveCompleted;
+  useEffect(() => {
+    if (finished) mark?.();
+  }, [finished, mark]);
 };

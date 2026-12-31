@@ -220,7 +220,7 @@ export function preflight(model: CircuitModel): PreflightResult {
         code: "value-not-corroborated",
         severity: "warning",
         refs: [c.id],
-        message: `${c.id}'s value was found in the ${c.provenance.from} only, not corroborated by the other half.`,
+        message: `${c.id}'s value appears in only one place in the problem (${c.provenance.from === 'text' ? 'the written text' : c.provenance.from === 'drawing' ? 'the drawing' : c.provenance.from}), so there is no second mention to cross-check it against. Please confirm the value before solving.`,
         region: c.provenance.region,
       });
     }

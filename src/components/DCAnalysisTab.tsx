@@ -1,3 +1,4 @@
+import { useCountSolve } from "@/hooks/useFreeRun";
 import { errorMessage } from '@/lib/utils';
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -10,13 +11,30 @@ import MatrixDisplay from "./MatrixDisplay";
 import { NodeVoltageGraph } from "./ResultGraph";
 import NetlistSketch from "./NetlistSketch";
 import { Plus, Trash2, Play, Zap, Bookmark } from "lucide-react";
-import { formatQuantity } from "@/lib/quantity";
+import { formatEngineering, parseField } from "@/lib/quantity";
+import PreviousReport from "./PreviousReport";
 import { addSaved, componentName, componentWarnings, describeDCComponents, SAVED_TITLE_MAX, withComponentNames, type SavedDCComponent } from "@/lib/saved-problems";
 import { useToast } from "@/components/ui/use-toast";
 
-type EditableComponent = DCComponent & { id: string };
+type EditableComponent = DCComponent & { id: string; valueText: string; nodeAText: string; nodeBText: string };
 let nextRowId = 1;
-const withRowId = (c: Omit<DCComponent, 'id'>): EditableComponent => ({ ...c, id: `row-${nextRowId++}` });
+const withRowId = (c: Omit<DCComponent, 'id'>): EditableComponent => ({ ...c, id: `row-${nextRowId++}`, valueText: Number.isFinite(c.value) ? String(c.value) : '', nodeAText: Number.isFinite(c.nodeA) ? String(c.nodeA) : '', nodeBText: Number.isFinite(c.nodeB) ? String(c.nodeB) : '' });
+
+const UNIT_OF = { resistor: 'Ω', voltage_source: 'V', current_source: 'A' } as const;
+
+/** Turn the typed text into numbers, naming the row and field in any error. */
+function parseRows(components: EditableComponent[]): DCComponent[] {
+  return components.map((c, index) => {
+    const name = `${TYPE_NAME[c.type]}${index + 1}`;
+    const value = parseField(c.valueText, { label: `${name} value`, unit: UNIT_OF[c.type], positive: c.type === 'resistor', allowZero: true });
+    const node = (text: string, which: string) => {
+      const t = text.trim();
+      if (!/^\d+$/.test(t)) throw new Error(`${name} ${which} node is “${t || 'empty'}”. Enter a whole node number, 0 or higher (0 is ground).`);
+      return Number(t);
+    };
+    return { type: c.type, value, nodeA: node(c.nodeAText, 'positive'), nodeB: node(c.nodeBText, 'negative') };
+  });
+}
 
 const DEFAULT_CIRCUIT: SavedDCComponent[] = [
   { type: 'voltage_source', value: 12, nodeA: 1, nodeB: 0 },
@@ -31,34 +49,51 @@ const DCAnalysisTab = ({ initialComponents }: { initialComponents?: SavedDCCompo
   const [components, setComponents] = useState<EditableComponent[]>(() => (initialComponents?.length ? initialComponents : DEFAULT_CIRCUIT).map(withRowId));
   const [saveName, setSaveName] = useState('');
   const [result, setResult] = useState<DCResult | null>(null);
+  useCountSolve(result !== null);
+  const [previous, setPrevious] = useState<{ steps: string[]; inputs: string[] } | null>(null);
+  const [solvedInputs, setSolvedInputs] = useState<string[]>([]);
+  const [solvedRows, setSolvedRows] = useState<DCComponent[]>([]);
+  const markEdited = () => {
+    if (result) setPrevious({ steps: result.steps, inputs: solvedInputs });
+    setResult(null);
+  };
   const [error, setError] = useState('');
 
   const addComponent = () => {
-    setResult(null);
+    markEdited();
     setComponents([...components, withRowId({ type: 'resistor', value: 1000, nodeA: 1, nodeB: 0 })]);
   };
 
   const removeComponent = (id: string) => {
-    setResult(null);
+    markEdited();
     setComponents(components.filter((c) => c.id !== id));
   };
 
   const updateComponent = (id: string, field: 'type' | 'value' | 'nodeA' | 'nodeB', val: string | number) => {
-    setResult(null);
+    markEdited();
     setComponents(components.map((c) => {
       if (c.id !== id) return c;
       if (field === 'type') return { ...c, type: val as DCComponent['type'] };
-      return { ...c, [field]: String(val).trim() ? Number(val) : NaN };
+      if (field === 'value') return { ...c, valueText: String(val) };
+      if (field === 'nodeA') return { ...c, nodeAText: String(val) };
+      return { ...c, nodeBText: String(val) };
     }));
   };
 
   const saveCircuit = () => {
+    let rows: DCComponent[];
+    try {
+      rows = parseRows(components);
+    } catch (e) {
+      toast({ title: 'Circuit not saved', description: e instanceof Error ? e.message : 'Check the component values.', variant: 'destructive' });
+      return;
+    }
     const outcome = addSaved({
       title: saveName.trim() || `DC circuit, ${components.length} components`,
       description: '',
       category: 'DC',
       kind: 'dc',
-      dcComponents: components.map(({ type, value, nodeA, nodeB }) => ({ type, value, nodeA, nodeB })),
+      dcComponents: rows.map(({ type, value, nodeA, nodeB }) => ({ type, value, nodeA, nodeB })),
     });
     if (outcome.ok === false) {
       toast({ title: 'Circuit not saved', description: outcome.reason, variant: 'destructive' });
@@ -71,8 +106,12 @@ const DCAnalysisTab = ({ initialComponents }: { initialComponents?: SavedDCCompo
   const solve = () => {
     try {
       setError('');
-      const r = solveDC(components);
+      const rows = parseRows(components);
+      const r = solveDC(rows);
+      setSolvedInputs(describeDCComponents(rows));
+      setSolvedRows(rows);
       setResult(r);
+      setPrevious(null);
     } catch (e) {
       setError(errorMessage(e));
       setResult(null);
@@ -108,15 +147,15 @@ const DCAnalysisTab = ({ initialComponents }: { initialComponents?: SavedDCCompo
               </div>
               <div className="w-24">
                 <Label className="text-xs text-muted-foreground">Value</Label>
-                <Input aria-label={`${name} value`} inputMode="decimal" step="any" type="number" value={Number.isFinite(comp.value) ? comp.value : ''} onChange={e => updateComponent(comp.id, 'value', e.target.value)} className="h-10 sm:h-8 text-xs font-mono" />
+                <Input aria-label={`${name} value`} inputMode="decimal" step="any" type="text" value={comp.valueText} onChange={e => updateComponent(comp.id, 'value', e.target.value)} className="h-10 sm:h-8 text-xs font-mono" />
               </div>
               <div className="w-16">
                 <Label className="text-xs text-muted-foreground">Node+</Label>
-                <Input aria-label={`${name} positive node`} inputMode="numeric" type="number" min={0} value={Number.isFinite(comp.nodeA) ? comp.nodeA : ''} onChange={e => updateComponent(comp.id, 'nodeA', e.target.value)} className="h-10 sm:h-8 text-xs font-mono" />
+                <Input aria-label={`${name} positive node`} inputMode="numeric" type="text" value={comp.nodeAText} onChange={e => updateComponent(comp.id, 'nodeA', e.target.value)} className="h-10 sm:h-8 text-xs font-mono" />
               </div>
               <div className="w-16">
                 <Label className="text-xs text-muted-foreground">Node−</Label>
-                <Input aria-label={`${name} negative node`} inputMode="numeric" type="number" min={0} value={Number.isFinite(comp.nodeB) ? comp.nodeB : ''} onChange={e => updateComponent(comp.id, 'nodeB', e.target.value)} className="h-10 sm:h-8 text-xs font-mono" />
+                <Input aria-label={`${name} negative node`} inputMode="numeric" type="text" value={comp.nodeBText} onChange={e => updateComponent(comp.id, 'nodeB', e.target.value)} className="h-10 sm:h-8 text-xs font-mono" />
               </div>
               <Button variant="ghost" size="sm" aria-label={`Remove ${name}`} onClick={() => removeComponent(comp.id)} className="h-10 w-10 sm:h-8 sm:w-8 p-0 text-destructive/80 hover:text-destructive">
                 <Trash2 className="w-3.5 h-3.5" />
@@ -126,7 +165,7 @@ const DCAnalysisTab = ({ initialComponents }: { initialComponents?: SavedDCCompo
         </div>
 
         <NetlistSketch
-          edges={components.map((comp, index) => ({ label: componentName(comp.type, index), nodeA: comp.nodeA, nodeB: comp.nodeB }))}
+          edges={components.map((comp, index) => ({ label: componentName(comp.type, index), nodeA: Number(comp.nodeAText) || 0, nodeB: Number(comp.nodeBText) || 0 }))}
           caption="Nodes you entered. Node 0 is ground. This drawing is the netlist, not a separate solver."
         />
 
@@ -158,9 +197,9 @@ const DCAnalysisTab = ({ initialComponents }: { initialComponents?: SavedDCCompo
 
       {result && (
         <div className="space-y-4 animate-slide-up">
-          {componentWarnings(components).length > 0 && (
+          {componentWarnings(solvedRows).length > 0 && (
             <div role="status" className="p-3 rounded-lg bg-warning/10 border border-warning/30 text-warning text-sm space-y-1">
-              {componentWarnings(components).map(text => <p key={text}>{text}</p>)}
+              {componentWarnings(solvedRows).map(text => <p key={text}>{text}</p>)}
             </div>
           )}
           <div className="p-4 rounded-lg bg-card border border-border">
@@ -169,7 +208,7 @@ const DCAnalysisTab = ({ initialComponents }: { initialComponents?: SavedDCCompo
               {result.nodeVoltages.map(nv => (
                 <div key={nv.node} className="px-4 py-2 rounded-md bg-primary/10 border border-primary/30">
                   <span className="text-xs text-muted-foreground">Node {nv.node} voltage</span>
-                  <p className="text-lg font-mono font-bold text-primary glow-text">{formatQuantity(nv.voltage, 'V')}</p>
+                  <p className="text-lg font-mono font-bold text-primary glow-text">{formatEngineering(nv.voltage, 'V')}</p>
                 </div>
               ))}
             </div>
@@ -181,7 +220,7 @@ const DCAnalysisTab = ({ initialComponents }: { initialComponents?: SavedDCCompo
                   {result.branchCurrents.map((bc, i) => (
                     <div key={i} className="px-4 py-2 rounded-md bg-muted/50 border border-border">
                       <span className="text-xs text-muted-foreground">Current through {componentName(components[i].type, i)}</span>
-                      <p className="text-base font-mono font-bold text-foreground">{formatQuantity(bc.current, 'A')}</p>
+                      <p className="text-base font-mono font-bold text-foreground">{formatEngineering(bc.current, 'A')}</p>
                     </div>
                   ))}
                 </div>
@@ -230,16 +269,19 @@ const DCAnalysisTab = ({ initialComponents }: { initialComponents?: SavedDCCompo
               steps={result.steps.map(withComponentNames)}
               verification="verified"
               title="DC Nodal Analysis"
-              inputs={describeDCComponents(components.map(({ type, value, nodeA, nodeB }) => ({ type, value, nodeA, nodeB })))}
+              inputs={solvedInputs}
               results={[
-                ...result.nodeVoltages.map(nv => ({ label: `Node ${nv.node} voltage`, value: formatQuantity(nv.voltage, 'V') })),
-                ...result.branchCurrents.map((bc, i) => ({ label: `Current through ${componentName(components[i].type, i)}`, value: formatQuantity(bc.current, 'A') })),
-                { label: 'Power delivered by sources', value: formatQuantity(result.powerBalance.delivered, 'W') },
-                { label: 'Power absorbed', value: formatQuantity(result.powerBalance.absorbed, 'W') },
+                ...result.nodeVoltages.map(nv => ({ label: `Node ${nv.node} voltage`, value: formatEngineering(nv.voltage, 'V') })),
+                ...result.branchCurrents.map((bc, i) => ({ label: `Current through ${componentName(components[i].type, i)}`, value: formatEngineering(bc.current, 'A') })),
+                { label: 'Power delivered by sources', value: formatEngineering(result.powerBalance.delivered, 'W') },
+                { label: 'Power absorbed', value: formatEngineering(result.powerBalance.absorbed, 'W') },
               ]}
             />
           </div>
         </div>
+      )}
+      {!result && previous && (
+        <PreviousReport steps={previous.steps} title="DC Nodal Analysis" inputs={previous.inputs} />
       )}
     </div>
   );

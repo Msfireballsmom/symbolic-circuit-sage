@@ -1,3 +1,4 @@
+import { useCountSolve } from "@/hooks/useFreeRun";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -5,7 +6,8 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Play, BarChart3 } from "lucide-react";
 import StepDisplay from "./StepDisplay";
-import { parseQuantity } from '@/lib/quantity';
+import { parseField } from '@/lib/quantity';
+import PreviousReport from './PreviousReport';
 import { solveBode, type BodePoint, type BodeFilter } from '@/lib/bode';
 
 type FilterType = BodeFilter;
@@ -18,18 +20,28 @@ const BodePlotTab = () => {
   const [fStart, setFStart] = useState('1');
   const [fEnd, setFEnd] = useState('100000');
   const [points, setPoints] = useState<BodePoint[]>([]);
+  useCountSolve(points.length > 0);
   const [steps, setSteps] = useState<string[]>([]);
   const [fc, setFc] = useState<number | null>(null);
   const [checkpoints, setCheckpoints] = useState<{ freq: number; magDb: number; phaseDeg: number }[]>([]);
   const [error, setError] = useState('');
+  const [previous, setPrevious] = useState<{ steps: string[] } | null>(null);
+  const markEdited = () => {
+    if (steps.length) setPrevious({ steps });
+    setPoints([]);
+    setSteps([]);
+  };
 
   const solve = () => {
     setError(''); setPoints([]); setSteps([]); setFc(null); setCheckpoints([]);
     let r: number, c: number, l: number, fs: number, fe: number;
     try {
-      r = parseQuantity(R, 'Ω'); c = parseQuantity(C, 'F'); l = parseQuantity(L, 'H');
-      fs = parseQuantity(fStart, 'Hz'); fe = parseQuantity(fEnd, 'Hz');
-      if ([r,c,l,fs,fe].some(v => v <= 0) || fe <= fs) throw new Error('Positive component values and an increasing frequency range are required.');
+      r = parseField(R, { label: 'R (Ω)', unit: 'Ω', positive: true });
+      c = parseField(C, { label: 'C (F)', unit: 'F', positive: true });
+      l = (filterType === 'rlc_bandpass' || filterType === 'rlc_series') ? parseField(L, { label: 'L (H)', unit: 'H', positive: true }) : 0.1;
+      fs = parseField(fStart, { label: 'f_start (Hz)', unit: 'Hz', positive: true });
+      fe = parseField(fEnd, { label: 'f_end (Hz)', unit: 'Hz', positive: true });
+      if (fe <= fs) throw new Error(`Frequency range is reversed or empty: f_start is ${fStart} Hz and f_end is ${fEnd} Hz. f_end must be greater than f_start, for example 100 to 10000.`);
     } catch (e) { setError(e instanceof Error ? e.message : 'Invalid quantities.'); return; }
 
     try {
@@ -45,6 +57,7 @@ const BodePlotTab = () => {
       setFc(solved.fc);
       setCheckpoints(solved.checkpoints);
       setSteps(newSteps);
+      setPrevious(null);
     } catch (e) { setError(e instanceof Error ? e.message : 'Answer withheld.'); }
   };
 
@@ -147,7 +160,7 @@ const BodePlotTab = () => {
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
           <div>
             <Label className="text-xs text-muted-foreground">Filter Type</Label>
-            <Select value={filterType} onValueChange={v => setFilterType(v as FilterType)}>
+            <Select value={filterType} onValueChange={v => { markEdited(); setFilterType(v as FilterType); }}>
               <SelectTrigger aria-label="Filter Type" className="h-8 text-xs"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="rc_lowpass">RC Low-Pass</SelectItem>
@@ -159,25 +172,25 @@ const BodePlotTab = () => {
           </div>
           <div>
             <Label className="text-xs text-muted-foreground">R (Ω)</Label>
-            <Input aria-label="R (Ω)" type="number" value={R} onChange={e => setR(e.target.value)} className="h-8 text-xs font-mono" />
+            <Input aria-label="R (Ω)" type="text" inputMode="decimal" value={R} onChange={e => { markEdited(); setR(e.target.value); }} className="h-8 text-xs font-mono" />
           </div>
           <div>
             <Label className="text-xs text-muted-foreground">C (F)</Label>
-            <Input aria-label="C (F)" type="number" value={C} onChange={e => setC(e.target.value)} className="h-8 text-xs font-mono" step="any" />
+            <Input aria-label="C (F)" type="text" inputMode="decimal" value={C} onChange={e => { markEdited(); setC(e.target.value); }} className="h-8 text-xs font-mono" step="any" />
           </div>
           {(filterType === 'rlc_bandpass' || filterType === 'rlc_series') && (
             <div>
               <Label className="text-xs text-muted-foreground">L (H)</Label>
-              <Input aria-label="L (H)" type="number" value={L} onChange={e => setL(e.target.value)} className="h-8 text-xs font-mono" step="any" />
+              <Input aria-label="L (H)" type="text" inputMode="decimal" value={L} onChange={e => { markEdited(); setL(e.target.value); }} className="h-8 text-xs font-mono" step="any" />
             </div>
           )}
           <div>
             <Label className="text-xs text-muted-foreground">f_start (Hz)</Label>
-            <Input aria-label="f_start (Hz)" type="number" value={fStart} onChange={e => setFStart(e.target.value)} className="h-8 text-xs font-mono" />
+            <Input aria-label="f_start (Hz)" type="text" inputMode="decimal" value={fStart} onChange={e => { markEdited(); setFStart(e.target.value); }} className="h-8 text-xs font-mono" />
           </div>
           <div>
             <Label className="text-xs text-muted-foreground">f_end (Hz)</Label>
-            <Input aria-label="f_end (Hz)" type="number" value={fEnd} onChange={e => setFEnd(e.target.value)} className="h-8 text-xs font-mono" />
+            <Input aria-label="f_end (Hz)" type="text" inputMode="decimal" value={fEnd} onChange={e => { markEdited(); setFEnd(e.target.value); }} className="h-8 text-xs font-mono" />
           </div>
         </div>
 
@@ -186,6 +199,8 @@ const BodePlotTab = () => {
         </Button>
       </div>
 
+      {error && <p role="alert" className="p-3 rounded-lg bg-destructive/10 border border-destructive/30 text-destructive text-sm">{error}</p>}
+      {points.length === 0 && previous && <PreviousReport steps={previous.steps} title="Bode Plot" />}
       {points.length > 0 && (
         <div className="space-y-4 animate-slide-up">
           <div className="p-4 rounded-lg bg-card border border-border">

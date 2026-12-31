@@ -1,4 +1,6 @@
+import { useCountSolve } from "@/hooks/useFreeRun";
 import { errorMessage } from '@/lib/utils';
+import { parseQuantity } from '@/lib/quantity';
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -41,12 +43,17 @@ const LaplaceTab = () => {
   const [denStr, setDenStr] = useState('1, 6, 8');
   const [inputType, setInputType] = useState<'impulse' | 'step'>('step');
   const [result, setResult] = useState<LaplaceResult | null>(null);
+  useCountSolve(result !== null);
   const [error, setError] = useState('');
 
   const parseCoeffs = (s: string): number[] => {
-    const values = s.split(',').map(x => x.trim() ? Number(x.trim()) : NaN);
-    if (values.some(v => !Number.isFinite(v))) throw new Error('Every coefficient must be a finite number; empty or invalid entries cannot be discarded.');
-    return values;
+    return s.split(',').map((x, i) => {
+      try {
+        return parseQuantity(x, '');
+      } catch {
+        throw new Error(`Coefficient ${i + 1} is “${x.trim() || 'empty'}”. Enter a number, optionally with a prefix such as 1k or 10m.`);
+      }
+    });
   };
 
   const applyPreset = (preset: typeof presets[0]) => {

@@ -121,7 +121,7 @@ const StepDisplay = ({ steps, defaultExpanded = true, title, results, verificati
         >
           {expanded ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
           Step-by-Step Solution
-          <span className="text-xs text-muted-foreground font-normal ml-1">({steps.filter(s => s.trim()).length} steps)</span>
+          <span className="text-xs text-muted-foreground font-normal ml-1">({(() => { const named = steps.filter(s => /^STEP \d/.test(s.trim())).length; const n = named || steps.filter(s => s.trim()).length; return `${n} ${n === 1 ? 'step' : 'steps'}`; })()})</span>
         </button>
         <div className="flex items-center gap-1">
           <Button

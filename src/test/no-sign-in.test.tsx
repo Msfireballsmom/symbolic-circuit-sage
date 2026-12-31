@@ -107,7 +107,7 @@ describe('sign-in disabled for real signed-out testing', () => {
     await renderAt('/pricing');
     expect(window.location.pathname).toBe('/');
     expect(document.body.textContent).not.toMatch(/choose your plan|not on sale yet|get started|manage subscription|sign ?in/i);
-    expect(document.body.textContent).not.toMatch(/\$7\.99|\$11\.99|\$15\.99|\$89\.99/);
+    expect(document.body.textContent).not.toMatch(/\$6\.99|\$11\.99|\$39\.99/);
     expect(supabase.functions.invoke).not.toHaveBeenCalled();
     expect(supabase.rpc).not.toHaveBeenCalled();
   });

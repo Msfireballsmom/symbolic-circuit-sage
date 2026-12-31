@@ -2,11 +2,12 @@ interface MatrixDisplayProps {
   G: number[][];
   I: number[];
   labels: string[];
+  title?: string;
 }
 
-const MatrixDisplay = ({ G, I, labels }: MatrixDisplayProps) => (
+const MatrixDisplay = ({ G, I, labels, title = 'MNA Conductance Matrix [G][V] = [I]' }: MatrixDisplayProps) => (
   <div className="mt-4 p-4 rounded-lg bg-muted/50 border border-border overflow-x-auto">
-    <h4 className="text-sm font-semibold text-foreground mb-3">MNA Conductance Matrix [G][V] = [I]</h4>
+    <h4 className="text-sm font-semibold text-foreground mb-3">{title}</h4>
     <div className="flex items-center gap-3 font-mono text-sm">
       {/* G matrix */}
       <div className="border-l-2 border-r-2 border-primary/50 px-2 py-1">

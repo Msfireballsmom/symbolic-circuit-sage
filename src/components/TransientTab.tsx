@@ -1,3 +1,4 @@
+import { useCountSolve } from "@/hooks/useFreeRun";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -7,31 +8,51 @@ import { solveTransient, TransientInput, TransientResult } from "@/lib/circuit-s
 import StepDisplay from "./StepDisplay";
 import { Play, Timer } from "lucide-react";
 import { solveVerifiedTransient } from '@/lib/verified-transient';
-import { formatQuantity } from '@/lib/quantity';
 import { withNodeNames } from '@/lib/saved-problems';
+import { parseField, formatEngineering, type FieldRule } from "@/lib/quantity";
+import PreviousReport from "./PreviousReport";
 
 const TransientTab = () => {
-  const [input, setInput] = useState<TransientInput>({
-    type: 'RC',
-    R: 1000,
-    L_or_C: 0.001,
-    Vs: 10,
-    initialValue: 0,
-    tFinal: 5,
-  });
+  type Field = 'R' | 'L_or_C' | 'Vs' | 'initialValue' | 'tFinal';
+  const [type, setType] = useState<TransientInput['type']>('RC');
+  // Defaults: tau = 1 s, and t_final = 5 s = 5 tau so the curve reaches steady state.
+  const [text, setText] = useState<Record<Field, string>>({ R: '1000', L_or_C: '0.001', Vs: '10', initialValue: '0', tFinal: '5' });
   const [result, setResult] = useState<TransientResult | null>(null);
+  useCountSolve(result !== null);
+  const [resultType, setResultType] = useState<TransientInput['type']>('RC');
+  const [previous, setPrevious] = useState<TransientResult | null>(null);
   const [error, setError] = useState('');
 
-  const update = (field: keyof TransientInput, val: string) => {
+  const markEdited = () => {
+    if (result) setPrevious(result);
     setResult(null);
-    if (field === 'type') {
-      setInput({ ...input, type: val as 'RC' | 'RL' });
-    } else {
-      setInput({ ...input, [field]: val.trim() ? Number(val) : NaN });
-    }
+    setError('');
+  };
+  const update = (field: Field, val: string) => {
+    markEdited();
+    setText(prev => ({ ...prev, [field]: val }));
   };
 
-  const solve = () => { try { setError(''); setResult(solveVerifiedTransient(input)); } catch (e) { setResult(null); setError(e instanceof Error ? e.message : 'Unverified transient.'); } };
+  const solve = () => {
+    try {
+      setError('');
+      const storage = type === 'RC' ? 'C (F)' : 'L (H)';
+      const rules: Record<Field, FieldRule> = {
+        R: { label: 'R (Ω)', unit: 'Ω', positive: true },
+        L_or_C: { label: storage, unit: type === 'RC' ? 'F' : 'H', positive: true },
+        Vs: { label: 'V_source (V)', unit: 'V' },
+        initialValue: { label: type === 'RC' ? 'v(0⁺) (V)' : 'i(0⁺) (A)', unit: type === 'RC' ? 'V' : 'A' },
+        tFinal: { label: 't_final (s)', unit: 's', positive: true },
+      };
+      const parsed = Object.fromEntries((Object.keys(rules) as Field[]).map(f => [f, parseField(text[f], rules[f])])) as Record<Field, number>;
+      setResult(solveVerifiedTransient({ type, ...parsed }));
+      setResultType(type);
+      setPrevious(null);
+    } catch (e) {
+      setResult(null);
+      setError(e instanceof Error ? e.message : 'Unverified transient.');
+    }
+  };
 
   // Simple SVG chart
   const renderChart = () => {
@@ -74,7 +95,7 @@ const TransientTab = () => {
         {/* Labels */}
         <text x={W / 2} y={H - 5} className="fill-muted-foreground text-[10px] font-mono" textAnchor="middle">Time (s)</text>
         <text x={5} y={H / 2} className="fill-muted-foreground text-[10px] font-mono" textAnchor="middle" transform={`rotate(-90, 10, ${H / 2})`}>
-          {input.type === 'RC' ? 'v(t)' : 'i(t)'}
+          {type === 'RC' ? 'v(t)' : 'i(t)'}
         </text>
         {/* Min/Max labels */}
         <text x={pad - 4} y={H - pad + 3} className="fill-muted-foreground text-[9px] font-mono" textAnchor="end">{Number(minV.toPrecision(3))}</text>
@@ -94,7 +115,7 @@ const TransientTab = () => {
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
           <div>
             <Label className="text-xs text-muted-foreground">Circuit Type</Label>
-            <Select value={input.type} onValueChange={(v) => update('type', v)}>
+            <Select value={type} onValueChange={(v) => { markEdited(); setType(v as 'RC' | 'RL'); }}>
               <SelectTrigger aria-label="Circuit Type" className="h-8 text-xs"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="RC">RC Circuit</SelectItem>
@@ -104,23 +125,23 @@ const TransientTab = () => {
           </div>
           <div>
             <Label className="text-xs text-muted-foreground">R (Ω)</Label>
-            <Input aria-label="R (Ω)" type="number" value={Number.isFinite(input.R) ? input.R : ''} onChange={e => update('R', e.target.value)} className="h-8 text-xs font-mono" />
+            <Input aria-label="R (Ω)" type="text" inputMode="decimal" value={text.R} onChange={e => update('R', e.target.value)} className="h-8 text-xs font-mono" />
           </div>
           <div>
-            <Label className="text-xs text-muted-foreground">{input.type === 'RC' ? 'C (F)' : 'L (H)'}</Label>
-            <Input aria-label={`${input.type === 'RC' ? 'C (F)' : 'L (H)'}`} type="number" value={Number.isFinite(input.L_or_C) ? input.L_or_C : ''} onChange={e => update('L_or_C', e.target.value)} className="h-8 text-xs font-mono" step="any" />
+            <Label className="text-xs text-muted-foreground">{type === 'RC' ? 'C (F)' : 'L (H)'}</Label>
+            <Input aria-label={`${type === 'RC' ? 'C (F)' : 'L (H)'}`} type="text" inputMode="decimal" value={text.L_or_C} onChange={e => update('L_or_C', e.target.value)} className="h-8 text-xs font-mono" step="any" />
           </div>
           <div>
             <Label className="text-xs text-muted-foreground">V_source (V)</Label>
-            <Input aria-label="V_source (V)" type="number" value={Number.isFinite(input.Vs) ? input.Vs : ''} onChange={e => update('Vs', e.target.value)} className="h-8 text-xs font-mono" />
+            <Input aria-label="V_source (V)" type="text" inputMode="decimal" value={text.Vs} onChange={e => update('Vs', e.target.value)} className="h-8 text-xs font-mono" />
           </div>
           <div>
-            <Label className="text-xs text-muted-foreground">{input.type === 'RC' ? 'v(0⁺)' : 'i(0⁺)'}</Label>
-            <Input aria-label={`${input.type === 'RC' ? 'v(0⁺)' : 'i(0⁺)'}`} type="number" value={Number.isFinite(input.initialValue) ? input.initialValue : ''} onChange={e => update('initialValue', e.target.value)} className="h-8 text-xs font-mono" />
+            <Label className="text-xs text-muted-foreground">{type === 'RC' ? 'v(0⁺)' : 'i(0⁺)'}</Label>
+            <Input aria-label={`${type === 'RC' ? 'v(0⁺)' : 'i(0⁺)'}`} type="text" inputMode="decimal" value={text.initialValue} onChange={e => update('initialValue', e.target.value)} className="h-8 text-xs font-mono" />
           </div>
           <div>
             <Label className="text-xs text-muted-foreground">t_final (s)</Label>
-            <Input aria-label="t_final (s)" type="number" value={Number.isFinite(input.tFinal) ? input.tFinal : ''} onChange={e => update('tFinal', e.target.value)} className="h-8 text-xs font-mono" step="any" />
+            <Input aria-label="t_final (s)" type="text" inputMode="decimal" value={text.tFinal} onChange={e => update('tFinal', e.target.value)} className="h-8 text-xs font-mono" step="any" />
           </div>
         </div>
 
@@ -137,11 +158,11 @@ const TransientTab = () => {
             <div className="flex flex-wrap gap-4 mb-4">
               <div className="px-4 py-2 rounded-md bg-primary/10 border border-primary/30">
                 <span className="text-xs text-muted-foreground">Time Constant τ</span>
-                <p className="text-lg font-mono font-bold text-primary glow-text">{formatQuantity(result.tau, 's')}</p>
+                <p className="text-lg font-mono font-bold text-primary glow-text">{formatEngineering(result.tau, 's')}</p>
               </div>
               <div className="px-4 py-2 rounded-md bg-accent/10 border border-accent/30">
                 <span className="text-xs text-muted-foreground">Final Value</span>
-                <p className="text-lg font-mono font-bold text-accent">{formatQuantity(result.finalValue, input.type === 'RC' ? 'V' : 'A')}</p>
+                <p className="text-lg font-mono font-bold text-accent">{formatEngineering(result.finalValue, resultType === 'RC' ? 'V' : 'A')}</p>
               </div>
             </div>
 
@@ -159,12 +180,15 @@ const TransientTab = () => {
               verification="verified"
               title="First-Order Transient"
               results={[
-                { label: 'τ', value: formatQuantity(result.tau, 's') },
-                { label: 'Final value', value: formatQuantity(result.finalValue, input.type === 'RC' ? 'V' : 'A') },
+                { label: 'τ', value: formatEngineering(result.tau, 's') },
+                { label: 'Final value', value: formatEngineering(result.finalValue, resultType === 'RC' ? 'V' : 'A') },
               ]}
             />
           </div>
         </div>
+      )}
+      {!result && previous && (
+        <PreviousReport steps={previous.steps} title="First-Order Transient" />
       )}
     </div>
   );

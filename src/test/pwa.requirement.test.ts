@@ -43,7 +43,7 @@ describe("Circuit Sage can be installed as an app", () => {
     expect(html).toContain('href="/apple-touch-icon.png"');
     expect(html).toContain('name="theme-color" content="#0B0D12"');
     expect(html).toContain(
-      'name="apple-mobile-web-app-capable" content="yes"',
+      'name="mobile-web-app-capable" content="yes"',
     );
     expect(html).toContain("Content-Security-Policy");
   });

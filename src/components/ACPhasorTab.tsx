@@ -1,28 +1,59 @@
+import { useCountSolve } from "@/hooks/useFreeRun";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { solveAC, ACInput, ACResult, polarString, complexToString, complexMag, complexAngle } from "@/lib/circuit-solver";
+import { solveAC, ACInput, ACResult, polarString, complexEngineering, complexMag, complexAngle } from "@/lib/circuit-solver";
 import StepDisplay from "./StepDisplay";
 import { Play, Waves } from "lucide-react";
+import { parseField, formatEngineering, type FieldRule } from "@/lib/quantity";
+import PreviousReport from "./PreviousReport";
 
 const ACPhasorTab = () => {
-  const [input, setInput] = useState<ACInput>({
-    Vm: 170, phase: 0, frequency: 60, R: 100, L: 0.5, C: 0.00001, config: 'series',
-  });
+  type Field = 'Vm' | 'phase' | 'frequency' | 'R' | 'L' | 'C';
+  const RULES: Record<Field, FieldRule> = {
+    Vm: { label: 'V_peak (V)', unit: 'V' },
+    phase: { label: 'Phase (°)', unit: '' },
+    frequency: { label: 'Frequency (Hz)', unit: 'Hz', positive: true },
+    R: { label: 'R (Ω)', unit: 'Ω', positive: true },
+    L: { label: 'L (H)', unit: 'H', positive: true, allowZero: true },
+    C: { label: 'C (F)', unit: 'F', positive: true, allowZero: true },
+  };
+  // Raw text is kept so a typed "-" or a suffix such as "159n" is never lost.
+  const [text, setText] = useState<Record<Field, string>>({ Vm: '170', phase: '0', frequency: '60', R: '100', L: '0.5', C: '0.00001' });
+  const [config, setConfig] = useState<ACInput['config']>('series');
   const [result, setResult] = useState<ACResult | null>(null);
+  useCountSolve(result !== null);
+  const [previous, setPrevious] = useState<ACResult | null>(null);
   const [error, setError] = useState('');
 
-  const update = (field: keyof ACInput, val: string) => {
-    setInput({ ...input, [field]: val.trim() ? Number(val) : NaN });
+  const markEdited = () => {
+    if (result) setPrevious(result);
+    setResult(null);
+    setError('');
+  };
+  const update = (field: Field, val: string) => {
+    markEdited();
+    setText(prev => ({ ...prev, [field]: val }));
   };
 
-  const solve = () => { try { setError(''); setResult(solveAC(input)); } catch (e) { setResult(null); setError(e instanceof Error ? e.message : 'Invalid AC input.'); } };
+  const solve = () => {
+    try {
+      setError('');
+      const parsed = Object.fromEntries((Object.keys(RULES) as Field[]).map(f => [f, parseField(text[f], RULES[f])])) as Record<Field, number>;
+      const solved = solveAC({ ...parsed, config });
+      setResult(solved);
+      setPrevious(null);
+    } catch (e) {
+      setResult(null);
+      setError(e instanceof Error ? e.message : 'Invalid AC input.');
+    }
+  };
 
   const PhasorDiagram = () => {
     if (!result) return null;
-    const vectors = (input.config === 'parallel'
+    const vectors = (config === 'parallel'
       ? [
           { c: result.currentR, label: 'I_R', color: 'hsl(185, 80%, 50%)' },
           { c: result.currentL, label: 'I_L', color: 'hsl(38, 90%, 55%)' },
@@ -75,7 +106,7 @@ const ACPhasorTab = () => {
         <p className="text-xs text-muted-foreground mb-4">Peak phasors. R stays positive. Set L or C to 0 to omit that element. The answer is withheld unless time-domain samples and the RMS power split agree.</p>
         <div className="mb-4 max-w-xs">
           <Label className="text-xs text-muted-foreground">Configuration</Label>
-          <Select value={input.config} onValueChange={value => { setResult(null); setInput({ ...input, config: value as ACInput['config'] }); }}>
+          <Select value={config} onValueChange={value => { markEdited(); setConfig(value as ACInput['config']); }}>
             <SelectTrigger aria-label="Configuration" className="h-8 text-xs"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="series">Series — one current</SelectItem>
@@ -88,27 +119,27 @@ const ACPhasorTab = () => {
           {error && <p role="alert" className="text-destructive">{error}</p>}
           <div>
             <Label className="text-xs text-muted-foreground">V_peak (V)</Label>
-            <Input aria-label="V_peak (V)" type="number" value={Number.isFinite(input.Vm) ? input.Vm : ''} onChange={e => update('Vm', e.target.value)} className="h-8 text-xs font-mono" />
+            <Input aria-label="V_peak (V)" type="text" inputMode="decimal" value={text.Vm} onChange={e => update('Vm', e.target.value)} className="h-8 text-xs font-mono" />
           </div>
           <div>
             <Label className="text-xs text-muted-foreground">Phase (°)</Label>
-            <Input aria-label="Phase (°)" type="number" value={Number.isFinite(input.phase) ? input.phase : ''} onChange={e => update('phase', e.target.value)} className="h-8 text-xs font-mono" />
+            <Input aria-label="Phase (°)" type="text" inputMode="decimal" value={text.phase} onChange={e => update('phase', e.target.value)} className="h-8 text-xs font-mono" />
           </div>
           <div>
             <Label className="text-xs text-muted-foreground">Frequency (Hz)</Label>
-            <Input aria-label="Frequency (Hz)" type="number" value={Number.isFinite(input.frequency) ? input.frequency : ''} onChange={e => update('frequency', e.target.value)} className="h-8 text-xs font-mono" />
+            <Input aria-label="Frequency (Hz)" type="text" inputMode="decimal" value={text.frequency} onChange={e => update('frequency', e.target.value)} className="h-8 text-xs font-mono" />
           </div>
           <div>
             <Label className="text-xs text-muted-foreground">R (Ω)</Label>
-            <Input aria-label="R (Ω)" type="number" value={Number.isFinite(input.R) ? input.R : ''} onChange={e => update('R', e.target.value)} className="h-8 text-xs font-mono" />
+            <Input aria-label="R (Ω)" type="text" inputMode="decimal" value={text.R} onChange={e => update('R', e.target.value)} className="h-8 text-xs font-mono" />
           </div>
           <div>
             <Label className="text-xs text-muted-foreground">L (H)</Label>
-            <Input aria-label="L (H)" type="number" value={Number.isFinite(input.L) ? input.L : ''} onChange={e => update('L', e.target.value)} className="h-8 text-xs font-mono" step="any" />
+            <Input aria-label="L (H)" type="text" inputMode="decimal" value={text.L} onChange={e => update('L', e.target.value)} className="h-8 text-xs font-mono" step="any" />
           </div>
           <div>
             <Label className="text-xs text-muted-foreground">C (F)</Label>
-            <Input aria-label="C (F)" type="number" value={Number.isFinite(input.C) ? input.C : ''} onChange={e => update('C', e.target.value)} className="h-8 text-xs font-mono" step="any" />
+            <Input aria-label="C (F)" type="text" inputMode="decimal" value={text.C} onChange={e => update('C', e.target.value)} className="h-8 text-xs font-mono" step="any" />
           </div>
         </div>
 
@@ -123,7 +154,7 @@ const ACPhasorTab = () => {
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
               <div className="px-3 py-2 rounded-md bg-primary/10 border border-primary/30">
                 <span className="text-xs text-muted-foreground">|Z|</span>
-                <p className="text-sm font-mono font-bold text-primary">{complexMag(result.impedance).toFixed(2)} Ω</p>
+                <p className="text-sm font-mono font-bold text-primary">{formatEngineering(complexMag(result.impedance), 'Ω')}</p>
               </div>
               <div className="px-3 py-2 rounded-md bg-primary/10 border border-primary/30">
                 <span className="text-xs text-muted-foreground">∠Z</span>
@@ -131,7 +162,7 @@ const ACPhasorTab = () => {
               </div>
               <div className="px-3 py-2 rounded-md bg-accent/10 border border-accent/30">
                 <span className="text-xs text-muted-foreground">P (Real)</span>
-                <p className="text-sm font-mono font-bold text-accent">{result.powerReal.toFixed(2)} W</p>
+                <p className="text-sm font-mono font-bold text-accent">{formatEngineering(result.powerReal, 'W')}</p>
               </div>
               <div className="px-3 py-2 rounded-md bg-success/10 border border-success/30">
                 <span className="text-xs text-muted-foreground">PF</span>
@@ -150,10 +181,10 @@ const ACPhasorTab = () => {
             <div className="grid sm:grid-cols-2 gap-4">
               <div className="p-3 rounded-md bg-muted/50 border border-border">
                 <h4 className="text-xs font-semibold text-muted-foreground mb-2">Impedance & Current</h4>
-                <p className="font-mono text-xs text-equation">Z = {complexToString(result.impedance)} Ω</p>
-                <p className="font-mono text-xs text-equation">Z = {polarString(result.impedance)}</p>
-                <p className="font-mono text-xs text-equation mt-1">I = {complexToString(result.current)} A</p>
-                <p className="font-mono text-xs text-equation">I = {polarString(result.current)}</p>
+                <p className="font-mono text-xs text-equation">Z = {complexEngineering(result.impedance, '')} Ω</p>
+                <p className="font-mono text-xs text-equation">Z = {polarString(result.impedance, 'Ω')}</p>
+                <p className="font-mono text-xs text-equation mt-1">I = {complexEngineering(result.current, '')} A</p>
+                <p className="font-mono text-xs text-equation">I = {polarString(result.current, 'A')}</p>
               </div>
               <div className="flex justify-center items-center">
                 <PhasorDiagram />
@@ -169,7 +200,7 @@ const ACPhasorTab = () => {
               results={[
                 { label: '|Z|', value: `${complexMag(result.impedance).toFixed(4)} Ω` },
                 { label: '∠Z', value: `${complexAngle(result.impedance).toFixed(2)}°` },
-                { label: 'I', value: `${complexToString(result.current)} A` },
+                { label: 'I', value: complexEngineering(result.current, 'A') },
                 { label: 'P', value: `${result.powerReal.toFixed(4)} W` },
                 { label: 'Q', value: `${result.powerReactive.toFixed(4)} VAR` },
                 { label: 'S', value: `${result.powerApparent.toFixed(4)} VA` },
@@ -178,6 +209,9 @@ const ACPhasorTab = () => {
             />
           </div>
         </div>
+      )}
+      {!result && previous && (
+        <PreviousReport steps={previous.steps} title="AC Phasor Analysis" />
       )}
     </div>
   );

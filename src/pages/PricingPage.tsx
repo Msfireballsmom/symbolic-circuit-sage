@@ -3,25 +3,24 @@ import { useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { TIERS, TierKey } from "@/lib/tier-config";
-import { Zap, Check, X, Crown, ArrowLeft, Sparkles, Users } from "lucide-react";
+import { Check, X, Crown, ArrowLeft, Sparkles, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
 import { toast } from "@/hooks/use-toast";
 import { AUTH_ENABLED, PAYMENTS_ENABLED } from "@/lib/feature-flags";
 
 export const COMPARISON_ROWS = [
-  ["DC nodal analysis", false, true, true, false],
-  ["First-order RC/RL transients", false, true, true, false],
-  ["Second-order RLC", false, true, true, false],
-  ["Step-by-step solutions", true, true, true, false],
-  ["Snap & Solve — confirmed text only", false, false, true, false],
-  ["PDF export — full step-by-step derivation", false, false, true, false],
-  ["Browser-local saved problems", false, true, true, false],
-  ["Reference sheet", true, true, true, true],
+  ["DC nodal analysis", true, true, true],
+  ["First-order RC/RL transients", true, true, true],
+  ["Second-order RLC", true, true, true],
+  ["Step-by-step solutions", true, true, true],
+  ["Snap & Solve — confirmed text only", false, true, true],
+  ["PDF export — full step-by-step derivation", false, true, true],
+  ["Browser-local saved problems", true, true, true],
+  ["Reference sheet", true, true, true],
 ];
 
 const tierIcons: Record<TierKey, React.ReactNode> = {
-  basic: <Zap className="w-5 h-5" />,
   student: <Sparkles className="w-5 h-5" />,
   pro: <Crown className="w-5 h-5" />,
   team: <Users className="w-5 h-5" />,
@@ -106,12 +105,14 @@ const PricingPage = () => {
             Choose Your <span className="text-primary">Plan</span>
           </h1>
           <p className="text-muted-foreground max-w-lg mx-auto">
-            These plans are not on sale yet; every working solver is currently free to use without an account.
+            {PAYMENTS_ENABLED
+              ? "One full run each month is free. Quick calculators and the reference sheet are always free."
+              : "These plans are not on sale yet; every working solver is currently free to use without an account."}
           </p>
         </div>
 
         {/* Pricing Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
           {(Object.entries(TIERS) as [TierKey, typeof TIERS[TierKey]][]).map(([key, tier]) => {
             const isPopular = "popular" in tier && tier.popular;
             const isCurrent = currentTier === key;
@@ -227,7 +228,7 @@ const PricingPage = () => {
 
         {/* Guest note */}
         <div className="text-center mt-8 text-xs text-muted-foreground">
-          The free-run record tracks one completed run per calendar month in this browser; it does not limit current free access.
+          Prices are in US dollars. The free run is counted in this browser, once a solve finishes.
         </div>
       </div>
     </div>

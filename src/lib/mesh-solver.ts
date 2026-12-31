@@ -26,7 +26,13 @@ export function solveMesh(numMeshes: number, components: MeshComponent[]): MeshR
   if (!Number.isInteger(numMeshes) || numMeshes < 1 || numMeshes > 20) throw new Error('Invalid mesh count.');
   for (const c of components) {
     if (c.type === 'current_source') throw new Error('Unsupported: mesh current-source/supermesh constraints are not implemented; use a confirmed nodal circuit.');
-    if (!Number.isFinite(c.value) || (c.type === 'resistor' && c.value <= 0) || c.meshes.length < 1 || c.meshes.length > 2 || new Set(c.meshes).size !== c.meshes.length || c.meshes.some(m => !Number.isInteger(m) || m < 1 || m > numMeshes)) throw new Error('Invalid component value or mesh membership.');
+    const name = c.label || c.type;
+    if (!Number.isFinite(c.value)) throw new Error(`${name}: the value is missing or not a number.`);
+    if (c.type === 'resistor' && c.value <= 0) throw new Error(`${name}: resistance is ${c.value} Ω. Enter a resistance greater than zero.`);
+    if (c.meshes.length < 1 || c.meshes.length > 2) throw new Error(`${name}: list one mesh, or two meshes for a shared element (for example 1,2).`);
+    if (new Set(c.meshes).size !== c.meshes.length) throw new Error(`${name}: the same mesh is listed twice.`);
+    const badMesh = c.meshes.find(m => !Number.isInteger(m) || m < 1 || m > numMeshes);
+    if (badMesh !== undefined) throw new Error(`${name}: mesh ${badMesh} does not exist. This circuit has meshes 1 to ${numMeshes}.`);
   }
   const steps: string[] = [];
 
@@ -126,7 +132,9 @@ export function solveMesh(numMeshes: number, components: MeshComponent[]): MeshR
   steps.push(``);
 
   // Step 5: Solve
-  steps.push(`STEP 5: Solve using Gaussian elimination with partial pivoting`);
+  steps.push(numMeshes === 2
+    ? `STEP 5: Solve the 2×2 system with Cramer's rule`
+    : `STEP 5: Solve using Gaussian elimination with partial pivoting`);
   steps.push(``);
 
   // Show determinant for 2x2

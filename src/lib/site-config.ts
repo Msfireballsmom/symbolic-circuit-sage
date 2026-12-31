@@ -1,7 +1,7 @@
 /** Public support address. If empty, the Contact page says support email is coming soon. */
 export const SUPPORT_EMAIL = "contact@autodration.com";
 export const SITE_NAME = "Circuit Sage";
-export const COPYRIGHT_LINE = "© 2026 Barbi Hartl · Traverse City, Michigan";
+export const COPYRIGHT_LINE = "© 2026 Autodration LLC";
 export const SOLVER_PATH = "/app";
 /** The public address, used for canonical links. Keep sitemap.xml and robots.txt in step. */
 export const PUBLIC_SITE_ORIGIN = "https://circuitsage.autodration.com";

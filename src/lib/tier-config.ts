@@ -1,27 +1,13 @@
 // Stripe tier configuration. Price IDs come from the environment (see .env.example); an unset one is blank and cannot be bought.
 export const TIERS = {
-  basic: {
-    name: "Basic",
-    price: "$7.99",
-    priceAmount: 7.99,
-    interval: "mo",
-    price_id: import.meta.env.VITE_STRIPE_PRICE_BASIC ?? "",
-    solvesPerDay: 5,
-    description: "",
-    features: [
-      "Reference sheet",
-      "Step-by-step solutions",
-    ],
-    excluded: [],
-  },
   student: {
     name: "Student",
-    price: "$11.99",
-    priceAmount: 11.99,
+    price: "$6.99",
+    priceAmount: 6.99,
     interval: "mo",
     price_id: import.meta.env.VITE_STRIPE_PRICE_STUDENT ?? "",
     solvesPerDay: Infinity,
-    description: "",
+    description: "Or $39.99 a year.",
     features: [
       "DC nodal analysis",
       "First-order RC/RL transients",
@@ -33,8 +19,8 @@ export const TIERS = {
   },
   pro: {
     name: "Pro",
-    price: "$15.99",
-    priceAmount: 15.99,
+    price: "$11.99",
+    priceAmount: 11.99,
     interval: "mo",
     price_id: import.meta.env.VITE_STRIPE_PRICE_PRO ?? "",
     solvesPerDay: Infinity,
@@ -53,37 +39,40 @@ export const TIERS = {
   },
   team: {
     name: "Team",
-    price: "$89.99",
-    priceAmount: 89.99,
-    interval: "mo",
+    price: "$5.00",
+    priceAmount: 5,
+    interval: "seat/mo",
     price_id: import.meta.env.VITE_STRIPE_PRICE_TEAM ?? "",
     solvesPerDay: Infinity,
     description: "",
-    features: [],
+    features: [
+      "Everything in Pro for each seat",
+    ],
     excluded: [],
   },
 } as const;
 
 export type TierKey = keyof typeof TIERS;
 
-// Map price_id → tier key, skipping prices that are not set
+// Map price_id → tier key, skipping prices that are not set. The yearly Student price is the same plan.
 export const PRICE_TO_TIER: Record<string, TierKey> = Object.fromEntries(
-  Object.entries(TIERS).filter(([, tier]) => tier.price_id).map(([key, tier]) => [tier.price_id, key as TierKey])
+  [
+    ...Object.entries(TIERS).map(([key, tier]) => [tier.price_id, key]),
+    [import.meta.env.VITE_STRIPE_PRICE_STUDENT_YEARLY ?? "", "student"],
+  ].filter(([priceId]) => priceId)
 ) as Record<string, TierKey>;
 
 // Feature access by tier
 export const TIER_ACCESS = {
   guest: { solves: 1, lifetime: true },
   free: { solves: 0 },
-  basic: { solves: 5 },
   student: { solves: Infinity },
   pro: { solves: Infinity },
   team: { solves: Infinity },
 } as const;
 
-// Which tabs are gated by which minimum tier
+// Which tabs need which minimum tier. Quick calculators and the reference sheet stay free.
 export const TAB_TIER_REQUIREMENTS: Record<string, TierKey> = {
-  quick: "basic",
   dc: "student",
   mesh: "student",
   transient: "student",
@@ -99,7 +88,7 @@ export const TAB_TIER_REQUIREMENTS: Record<string, TierKey> = {
 };
 
 // Tier hierarchy for comparison
-const TIER_ORDER: TierKey[] = ["basic", "student", "pro", "team"];
+const TIER_ORDER: TierKey[] = ["student", "pro", "team"];
 
 export function tierMeetsRequirement(userTier: TierKey | "free" | null, requiredTier: TierKey): boolean {
   if (!userTier || userTier === "free") return false;

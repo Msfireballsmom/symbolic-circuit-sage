@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { SALES_UI_ENABLED } from '@/lib/feature-flags';
 import { COPYRIGHT_LINE, SITE_NAME, SOLVER_PATH } from '@/lib/site-config';
 
 export default function SiteFooter() {
@@ -12,6 +13,7 @@ export default function SiteFooter() {
             <Link to="/tools" className="inline-flex min-h-8 items-center hover:text-primary focus-visible:underline">Free tools</Link>
             <Link to="/guides" className="inline-flex min-h-8 items-center hover:text-primary focus-visible:underline">Guides</Link>
             <Link to="/referrals" className="inline-flex min-h-8 items-center hover:text-primary focus-visible:underline">Invite classmates</Link>
+            {SALES_UI_ENABLED && <Link to="/pricing" className="inline-flex min-h-8 items-center hover:text-primary focus-visible:underline">Pricing</Link>}
             <Link to="/contact" className="inline-flex min-h-8 items-center hover:text-primary focus-visible:underline">Contact</Link>
             <Link to="/privacy" className="inline-flex min-h-8 items-center hover:text-primary focus-visible:underline">Privacy</Link>
             <Link to="/terms" className="inline-flex min-h-8 items-center hover:text-primary focus-visible:underline">Terms</Link>

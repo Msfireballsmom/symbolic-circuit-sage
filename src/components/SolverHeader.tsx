@@ -1,14 +1,13 @@
-import { Zap, LogOut, Crown } from "lucide-react";
+import { Zap, LogOut, Crown, Tag } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import SolveCounter from "@/components/SolveCounter";
 import { TIERS, TierKey } from "@/lib/tier-config";
-import { AUTH_ENABLED } from "@/lib/feature-flags";
+import { AUTH_ENABLED, SALES_UI_ENABLED } from "@/lib/feature-flags";
 import { SOLVER_PATH } from "@/lib/site-config";
 
 const TIER_LABELS: Record<string, string> = {
-  basic: "BASIC",
   student: "STUDENT",
   pro: "PRO",
   team: "TEAM",
@@ -30,7 +29,7 @@ const SolverHeader = () => {
   const hasPaid = !!tier;
 
   return (
-    <header className="border-b border-border bg-card/50 backdrop-blur-sm sticky top-0 z-50">
+    <header className="border-b border-border bg-background sticky top-0 z-50">
       <div className="container flex flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 py-3">
         <Link to="/" className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-lg bg-primary/10 border border-primary/30 flex items-center justify-center glow-primary">
@@ -61,6 +60,12 @@ const SolverHeader = () => {
         <div className="flex items-center gap-3 empty:hidden">
 
           <SolveCounter />
+
+          {SALES_UI_ENABLED && (
+            <Button variant="ghost" size="sm" className="h-7 px-2 text-xs gap-1 text-muted-foreground hover:text-primary" onClick={() => navigate("/pricing")}>
+            <Tag className="w-3 h-3" aria-hidden="true" /> Pricing
+          </Button>
+          )}
 
           {AUTH_ENABLED && user && (
             <div className="flex items-center gap-2">

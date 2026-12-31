@@ -1,3 +1,4 @@
+import { formatEngineering, signedTerm } from "./quantity";
 import { buildCircuitModel } from "./parsed-to-model";
 import { solveDCOperatingPoint, solveQuestion, powerBalance, verifyKCL } from "./model-solver";
 import { requireIndependentAgreement } from "./independent-dc";
@@ -223,8 +224,17 @@ export function complexToString(c: Complex): string {
   return `${re} ${sign} j${Math.abs(im)}`;
 }
 
-export function polarString(c: Complex): string {
-  return `${complexMag(c).toFixed(3)}∠${complexAngle(c).toFixed(1)}°`;
+/** Rectangular form with engineering prefixes, e.g. "5 - j7.07 mA". */
+export function complexEngineering(c: Complex, unit: string): string {
+  const tiny = (v: number) => Math.abs(v) < 1e-12;
+  if (tiny(c.im)) return formatEngineering(tiny(c.re) ? 0 : c.re, unit);
+  const sign = c.im >= 0 ? '+' : '-';
+  if (tiny(c.re)) return `${c.im < 0 ? '-' : ''}j${formatEngineering(Math.abs(c.im), unit)}`;
+  return `${formatEngineering(c.re, '')} ${sign} j${formatEngineering(Math.abs(c.im), unit)}`;
+}
+
+export function polarString(c: Complex, unit = ''): string {
+  return `${formatEngineering(complexMag(c), unit)}∠${complexAngle(c).toFixed(1)}°`;
 }
 
 export interface ACInput {
@@ -274,7 +284,7 @@ export function solveAC(input: ACInput): ACResult {
   const ZC: Complex = C > 0 ? { re: 0, im: -1 / (w * C) } : zero;
   const phaseRad = phase * Math.PI / 180;
   const Vs: Complex = { re: Vm * Math.cos(phaseRad), im: Vm * Math.sin(phaseRad) };
-  steps.push(`Source phasor: V_s = ${polarString(Vs)} (peak)`);
+  steps.push(`Source phasor: V_s = ${polarString(Vs, 'V')} (peak)`);
 
   let Z: Complex;
   let I: Complex;
@@ -287,11 +297,11 @@ export function solveAC(input: ACInput): ACResult {
 
   if (config === 'series') {
     steps.push(`Z_R = ${R} Ω`);
-    if (L > 0) steps.push(`Z_L = jωL = ${complexToString(ZL)} Ω`);
-    if (C > 0) steps.push(`Z_C = -j/(ωC) = ${complexToString(ZC)} Ω`);
+    if (L > 0) steps.push(`Z_L = jωL = ${complexEngineering(ZL, '')} Ω`);
+    if (C > 0) steps.push(`Z_C = -j/(ωC) = ${complexEngineering(ZC, '')} Ω`);
     Z = complexAdd(complexAdd(ZR, ZL), ZC);
     if (complexMag(Z) < 1e-15) throw new Error('Series impedance is zero. Answer withheld.');
-    steps.push(`Z = Z_R + Z_L + Z_C = ${complexToString(Z)} Ω = ${polarString(Z)}`);
+    steps.push(`Z = Z_R + Z_L + Z_C = ${complexEngineering(Z, '')} Ω = ${polarString(Z, 'Ω')}`);
     I = complexDiv(Vs, Z);
     IR = I;
     IL = L > 0 ? I : zero;
@@ -299,19 +309,19 @@ export function solveAC(input: ACInput): ACResult {
     VR = complexMul(I, ZR);
     VL = L > 0 ? complexMul(I, ZL) : zero;
     VC = C > 0 ? complexMul(I, ZC) : zero;
-    steps.push(`I = V_s / Z = ${complexToString(I)} A = ${polarString(I)}`);
-    steps.push(`V_R = ${polarString(VR)}`);
-    if (L > 0) steps.push(`V_L = ${polarString(VL)}`);
-    if (C > 0) steps.push(`V_C = ${polarString(VC)}`);
+    steps.push(`I = V_s / Z = ${complexEngineering(I, '')} A = ${polarString(I, 'A')}`);
+    steps.push(`V_R = ${polarString(VR, 'V')}`);
+    if (L > 0) steps.push(`V_L = ${polarString(VL, 'V')}`);
+    if (C > 0) steps.push(`V_C = ${polarString(VC, 'V')}`);
   } else {
     const YR: Complex = { re: 1 / R, im: 0 };
     const YL: Complex = L > 0 ? { re: 0, im: -1 / (w * L) } : zero;
     const YC: Complex = C > 0 ? { re: 0, im: w * C } : zero;
     const Y = complexAdd(complexAdd(YR, YL), YC);
     steps.push(`Y_R = 1/R = ${1 / R} S`);
-    if (L > 0) steps.push(`Y_L = -j/(ωL) = ${complexToString(YL)} S`);
-    if (C > 0) steps.push(`Y_C = jωC = ${complexToString(YC)} S`);
-    steps.push(`Y = Y_R + Y_L + Y_C = ${complexToString(Y)} S`);
+    if (L > 0) steps.push(`Y_L = -j/(ωL) = ${complexEngineering(YL, '')} S`);
+    if (C > 0) steps.push(`Y_C = jωC = ${complexEngineering(YC, '')} S`);
+    steps.push(`Y = Y_R + Y_L + Y_C = ${complexEngineering(Y, '')} S`);
     I = complexMul(Vs, Y);
     if (complexMag(I) < 1e-18) throw new Error('Parallel admittance produces no finite current. Answer withheld.');
     Z = complexDiv(Vs, I);
@@ -321,11 +331,11 @@ export function solveAC(input: ACInput): ACResult {
     VR = Vs;
     VL = L > 0 ? Vs : zero;
     VC = C > 0 ? Vs : zero;
-    steps.push(`I = V_s · Y = ${complexToString(I)} A = ${polarString(I)}`);
-    steps.push(`Z = V_s / I = ${complexToString(Z)} Ω = ${polarString(Z)}`);
-    steps.push(`I_R = ${polarString(IR)}`);
-    if (L > 0) steps.push(`I_L = ${polarString(IL)}`);
-    if (C > 0) steps.push(`I_C = ${polarString(IC)}`);
+    steps.push(`I = V_s · Y = ${complexEngineering(I, '')} A = ${polarString(I, 'A')}`);
+    steps.push(`Z = V_s / I = ${complexEngineering(Z, '')} Ω = ${polarString(Z, 'Ω')}`);
+    steps.push(`I_R = ${polarString(IR, 'A')}`);
+    if (L > 0) steps.push(`I_L = ${polarString(IL, 'A')}`);
+    if (C > 0) steps.push(`I_C = ${polarString(IC, 'A')}`);
   }
 
   const Irms = complexMag(I) / Math.sqrt(2);
@@ -635,9 +645,11 @@ export interface RLCResult {
 
 export function solveRLC(input: RLCInput): RLCResult {
   const { topology, R, L, C, Vs, excitation, vC0, iL0, tFinal } = input;
-  if (![R, L, C, tFinal].every(x => Number.isFinite(x) && x > 0) ||
-      ![Vs, vC0, iL0].every(Number.isFinite)) {
-    throw new Error('Unsupported or unverified: R, L, C and t_final must be positive finite values; source and initial conditions must be finite.');
+  for (const [label, v] of [['R (Ω)', R], ['L (H)', L], ['C (F)', C], ['t_final (s)', tFinal], ['V_source (V)', Vs], ['v_C(0⁺) (V)', vC0], ['i_L(0⁺) (A)', iL0]] as const) {
+    if (!Number.isFinite(v)) throw new Error(`${label} is missing or not a number.`);
+  }
+  for (const [label, v] of [['R (Ω)', R], ['L (H)', L], ['C (F)', C], ['t_final (s)', tFinal]] as const) {
+    if (v <= 0) throw new Error(`${label} is ${v}. Enter a value greater than zero; a negative or zero ${label.split(' ')[0]} is not physical here.`);
   }
   if (topology === 'parallel' && excitation === 'step') {
     throw new Error('Unsupported or unverified: parallel voltage-step source connection is ambiguous. A directly connected ideal voltage source does not have the assumed finite DC inductor current. Parallel step excitation is coming soon.');
@@ -651,11 +663,11 @@ export function solveRLC(input: RLCInput): RLCResult {
   if (topology === 'series') {
     alpha = R / (2 * L);
     steps.push(`Series RLC circuit`);
-    steps.push(`Neper frequency: α = R/(2L) = ${R}/(2×${L}) = ${alpha.toFixed(4)} Np/s`);
+    steps.push(`Damping (Neper) frequency: α = R/(2L) = ${R}/(2×${L}) = ${alpha.toFixed(4)} Np/s`);
   } else {
     alpha = 1 / (2 * R * C);
     steps.push(`Parallel RLC circuit`);
-    steps.push(`Neper frequency: α = 1/(2RC) = 1/(2×${R}×${C}) = ${alpha.toFixed(4)} Np/s`);
+    steps.push(`Damping (Neper) frequency: α = 1/(2RC) = 1/(2×${R}×${C}) = ${alpha.toFixed(4)} Np/s`);
   }
   steps.push(`Resonant frequency: ω₀ = 1/√(LC) = 1/√(${L}×${C}) = ${omega0.toFixed(4)} rad/s`);
 
@@ -729,7 +741,7 @@ export function solveRLC(input: RLCInput): RLCResult {
       const A1 = x0p - A2;
       const fn = (t: number) => xss + A1 * Math.exp(s1re * t) + A2 * Math.exp(s2re * t);
       const derivative = (t: number) => A1 * s1re * Math.exp(s1re * t) + A2 * s2re * Math.exp(s2re * t);
-      const eq = `${xss.toFixed(4)} + ${A1.toFixed(4)}e^(${s1re.toFixed(4)}t) + ${A2.toFixed(4)}e^(${s2re.toFixed(4)}t)`;
+      const eq = `${xss.toFixed(4)} ${signedTerm(A1, `e^(${s1re.toFixed(4)}t)`)} ${signedTerm(A2, `e^(${s2re.toFixed(4)}t)`)}`;
       return { fn, derivative, eq, A1, A2 };
     } else if (dampingType === 'underdamped') {
       // x(t) = xss + e^(-αt)[B1·cos(ωd·t) + B2·sin(ωd·t)]
@@ -740,7 +752,7 @@ export function solveRLC(input: RLCInput): RLCResult {
       const fn = (t: number) => xss + Math.exp(-alpha * t) * (B1 * Math.cos(wd * t) + B2 * Math.sin(wd * t));
       const derivative = (t: number) => Math.exp(-alpha * t) *
         ((wd * B2 - alpha * B1) * Math.cos(wd * t) + (-wd * B1 - alpha * B2) * Math.sin(wd * t));
-      const eq = `${xss.toFixed(4)} + e^(${(-alpha).toFixed(4)}t)[${B1.toFixed(4)}cos(${wd.toFixed(4)}t) + ${B2.toFixed(4)}sin(${wd.toFixed(4)}t)]`;
+      const eq = `${xss.toFixed(4)} + e^(${(-alpha).toFixed(4)}t)[${B1.toFixed(4)}cos(${wd.toFixed(4)}t) ${signedTerm(B2, `sin(${wd.toFixed(4)}t)`)}]`;
       return { fn, derivative, eq, A1: B1, A2: B2 };
     } else {
       // Critically damped: x(t) = xss + (D1 + D2·t)e^(-αt)
@@ -748,7 +760,7 @@ export function solveRLC(input: RLCInput): RLCResult {
       const D2 = dx0 + alpha * x0p;
       const fn = (t: number) => xss + (D1 + D2 * t) * Math.exp(-alpha * t);
       const derivative = (t: number) => (D2 - alpha * (D1 + D2 * t)) * Math.exp(-alpha * t);
-      const eq = `${xss.toFixed(4)} + (${D1.toFixed(4)} + ${D2.toFixed(4)}t)e^(${(-alpha).toFixed(4)}t)`;
+      const eq = `${xss.toFixed(4)} + (${D1.toFixed(4)} ${signedTerm(D2, 't')})e^(${(-alpha).toFixed(4)}t)`;
       return { fn, derivative, eq, A1: D1, A2: D2 };
     }
   };

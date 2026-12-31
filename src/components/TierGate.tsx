@@ -3,7 +3,7 @@ import { useFreeRun } from "@/hooks/useFreeRun";
 import { useNavigate } from "react-router-dom";
 import { Crown, Lock, ArrowRight, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ReactNode } from "react";
+import { ReactNode, useEffect, useState } from "react";
 import { TierKey, TIERS, TAB_TIER_REQUIREMENTS, tierMeetsRequirement } from "@/lib/tier-config";
 
 import { AUTH_ENABLED, PAYMENTS_ENABLED } from "@/lib/feature-flags";
@@ -14,14 +14,19 @@ interface TierGateProps {
 }
 
 const TierGate = ({ children, tabId }: TierGateProps) => {
-  const { user, subscription } = useAuth();
-  const { available: freeRunAvailable } = useFreeRun();
+  const { user, subscription, loading } = useAuth();
+  const { available } = useFreeRun();
+  // Counting the run must not take the finished solution off the screen, so a solver that this
+  // person opened with the free run stays open until they leave it.
+  const person = user?.id ?? "guest";
+  const [openedBy, setOpenedBy] = useState<string | null>(null);
+  useEffect(() => {
+    if (available && !loading) setOpenedBy(person);
+  }, [available, loading, person]);
+  const freeRunAvailable = available || openedBy === person;
   const navigate = useNavigate();
 
   if (!AUTH_ENABLED || !PAYMENTS_ENABLED) return <>{children}</>;
-
-  // Guests and non-logged-in users see content (handled by auth page)
-  if (!user) return <>{children}</>;
 
   const requiredTier = TAB_TIER_REQUIREMENTS[tabId];
   if (!requiredTier) return <>{children}</>;
@@ -31,6 +36,8 @@ const TierGate = ({ children, tabId }: TierGateProps) => {
   if (tierMeetsRequirement(userTier, requiredTier)) {
     return <>{children}</>;
   }
+
+  if (loading) return <p role="status" className="p-8 text-center text-sm text-muted-foreground">Checking your plan…</p>;
 
   // One complete run each month, no subscription required. The meter is only
   // charged once a solve finishes, so nothing here is gated in advance.
@@ -64,7 +71,7 @@ const TierGate = ({ children, tabId }: TierGateProps) => {
         You have used your free run this month
       </h3>
       <p className="text-sm text-muted-foreground max-w-md mx-auto">
-        A new free run opens next month. {tier.name} and above keep this solver open every day.
+        A new free run opens next month. The {tier.name} plan keeps this solver open every day.
       </p>
 
       <Button onClick={() => navigate("/pricing")} className="gap-2">
@@ -72,8 +79,13 @@ const TierGate = ({ children, tabId }: TierGateProps) => {
         View Plans
         <ArrowRight className="w-4 h-4" />
       </Button>
+      {!user && (
+        <Button variant="outline" onClick={() => navigate("/login")} className="ml-2">
+          Sign in
+        </Button>
+      )}
       <div className="text-[10px] text-muted-foreground">
-        Starting at {TIERS.basic.price}/{TIERS.basic.interval}
+        {tier.name} is {tier.price}/{tier.interval}
       </div>
     </div>
   );

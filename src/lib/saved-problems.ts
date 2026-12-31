@@ -111,3 +111,40 @@ export function addSaved(input: Omit<SavedProblem, 'id' | 'savedAt'>): SaveOutco
   if (!writeSaved([parsed.data, ...existing])) return { ok: false, reason: 'Browser storage is full or blocked, so nothing was saved. Free some space or leave private browsing and try again.' };
   return { ok: true, saved: parsed.data };
 }
+
+export const SAVED_BACKUP_FORMAT = 'circuit-sage-saved-backup';
+
+/** JSON backup of every saved item in this browser. */
+export function exportSavedBackup(list: SavedProblem[] = readSaved()): string {
+  return JSON.stringify({ format: SAVED_BACKUP_FORMAT, version: 1, exportedAt: new Date().toISOString(), items: list }, null, 2);
+}
+
+export type ImportOutcome = { ok: true; added: number; skipped: number; invalid: number } | { ok: false; reason: string };
+
+/** Merge a backup file into this browser. Existing items (same id) are kept as they are. */
+export function importSavedBackup(text: string): ImportOutcome {
+  let data: unknown;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    return { ok: false, reason: 'That file is not a Circuit Sage backup (it is not valid JSON).' };
+  }
+  const items = Array.isArray(data) ? data
+    : data && typeof data === 'object' && Array.isArray((data as { items?: unknown }).items) ? (data as { items: unknown[] }).items
+    : null;
+  if (!items) return { ok: false, reason: 'That file is not a Circuit Sage backup (no saved items found).' };
+  const existing = readSaved();
+  const ids = new Set(existing.map(p => p.id));
+  const added: SavedProblem[] = [];
+  let skipped = 0, invalid = 0;
+  for (const entry of items) {
+    const parsed = savedSchema.safeParse(entry);
+    if (!parsed.success) { invalid++; continue; }
+    if (ids.has(parsed.data.id)) { skipped++; continue; }
+    ids.add(parsed.data.id);
+    added.push(parsed.data);
+  }
+  if (existing.length + added.length > SAVED_LIMIT) return { ok: false, reason: `Importing would exceed the limit of ${SAVED_LIMIT} saved items. Delete some first.` };
+  if (added.length && !writeSaved([...added, ...existing])) return { ok: false, reason: 'Browser storage is full or blocked, so nothing was imported.' };
+  return { ok: true, added: added.length, skipped, invalid };
+}

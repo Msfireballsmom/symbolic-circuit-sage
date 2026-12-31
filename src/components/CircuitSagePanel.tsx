@@ -1,3 +1,4 @@
+import { parseField } from '@/lib/quantity';
 import { ExtractionSchema } from "@/lib/extraction-schema";
 import { useState, useRef, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -172,6 +173,7 @@ const CircuitSagePanel = ({ onNavigateToTab, initialText }: CircuitSagePanelProp
     };
   };
 
+  const TYPE_LABELS: Record<string, string> = { opamp: 'op-amp', bjt: 'BJT', mosfet: 'MOSFET', voltage_source: 'voltage source', current_source: 'current source', dependent_voltage_source: 'dependent voltage source', dependent_current_source: 'dependent current source' };
   const mapComponentType = (aiType: string): string => {
     const map: Record<string, string> = {
       resistor: 'resistor', capacitor: 'capacitor', inductor: 'inductor',
@@ -336,15 +338,16 @@ const CircuitSagePanel = ({ onNavigateToTab, initialText }: CircuitSagePanelProp
                       </td>
                       <td className="p-2">
                         <input
-                          type="number"
+                          type="text"
+                          inputMode="decimal"
                           aria-label={`Value of ${comp.label}`}
                           step="any"
                           className="w-20 bg-transparent border-b border-border/50 focus:border-primary outline-none font-mono text-foreground px-0.5"
-                          value={Number.isFinite(comp.value) ? comp.value : ""}
+                          value={comp.valueText ?? (Number.isFinite(comp.value) ? String(comp.value) : "")}
                           onChange={e => {
                             setConfirmed(null);
                             const updated = { ...parsed, components: [...parsed.components] };
-                            updated.components[i] = { ...comp, value: e.target.value.trim() ? Number(e.target.value) : NaN };
+                            updated.components[i] = { ...comp, valueText: e.target.value };
                             setParsed({ ...updated });
                           }}
                         />
@@ -409,7 +412,22 @@ const CircuitSagePanel = ({ onNavigateToTab, initialText }: CircuitSagePanelProp
                 <input aria-label="Output node" type="number" min={1} className="ml-2 w-20 border border-border bg-background text-foreground" value={parsed.outputNode ?? ''} onChange={e => { setConfirmed(null); setParsed({ ...parsed, outputNode: e.target.value.trim() ? Number(e.target.value) : undefined }); }} />
               </label>}
               <Button
-                onClick={() => setConfirmed(structuredClone(parsed))}
+                onClick={() => {
+                  try {
+                    setError('');
+                    const units: Record<string, string> = { resistor: 'Ω', voltage_source: 'V', current_source: 'A', capacitor: 'F', inductor: 'H' };
+                    const components = parsed.components.map(c => {
+                      if (c.valueText === undefined) return c;
+                      const unit = units[c.type] ?? '';
+                      const value = parseField(c.valueText, { label: `${c.label} value`, unit, positive: ['resistor', 'capacitor', 'inductor'].includes(c.type) });
+                      return { ...c, value };
+                    });
+                    setConfirmed(structuredClone({ ...parsed, components }));
+                  } catch (e) {
+                    setConfirmed(null);
+                    setError(e instanceof Error ? e.message : 'Check the component values.');
+                  }
+                }}
                 disabled={parsed.method === 'thevenin' && parsed.outputNode === undefined}
                 className="gap-2 text-xs"
               >

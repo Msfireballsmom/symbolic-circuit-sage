@@ -76,7 +76,7 @@ describe('Public launch pages', () => {
       await act(async () => { root.render(<App />); });
       const hrefs = Array.from(container.querySelectorAll('footer a')).map(a => a.getAttribute('href'));
       expect(hrefs).toEqual(expect.arrayContaining(['/app', '/tools', '/guides', '/referrals', '/contact', '/privacy', '/terms']));
-      expect(container.textContent).toContain('© 2026 Barbi Hartl · Traverse City, Michigan');
+      expect(container.textContent).toContain('© 2026 Autodration LLC');
     } finally {
       await act(async () => { root.unmount(); });
       container.remove();

@@ -8,6 +8,8 @@ export interface ParsedComponent {
   type: 'resistor' | 'voltage_source' | 'current_source' | 'capacitor' | 'inductor' | 'opamp' | 'diode' | 'bjt' | 'mosfet' | 'dependent_voltage_source' | 'dependent_current_source' | 'transformer' | 'switch';
   label: string;
   value: number;       // in base units (Ω, V, A, F, H)
+  /** Raw text typed in the review table, so suffixes like 1k or 159n and a leading minus survive editing. */
+  valueText?: string;
   nodeA?: number;
   nodeB?: number;
   meshes?: number[];

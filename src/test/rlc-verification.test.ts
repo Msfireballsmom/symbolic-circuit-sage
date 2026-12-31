@@ -17,7 +17,7 @@ describe('RLC false checkmark regression', () => {
     expect(result.verification.ok).toBe(true);
   });
   it.each([NaN, Infinity, -1, 0])('rejects nonphysical resistance %s', R => {
-    expect(() => solveRLC({ ...defaults, R })).toThrow(/unsupported or unverified/i);
+    expect(() => solveRLC({ ...defaults, R })).toThrow(/unsupported or unverified|greater than zero|missing or not a number/i);
   });
   it('rejects the ambiguous parallel voltage-step model', () => {
     expect(() => solveRLC({ ...defaults, topology: 'parallel' })).toThrow(/source connection is ambiguous/i);

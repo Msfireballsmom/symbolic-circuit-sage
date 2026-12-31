@@ -9,7 +9,13 @@ import {
 } from "@/lib/circuit-solver";
 import StepDisplay from "./StepDisplay";
 import { Calculator, Plus, Trash2, Play } from "lucide-react";
-import { parseQuantity } from '@/lib/quantity';
+import { parseField, formatEngineering, type FieldRule } from '@/lib/quantity';
+
+const Q = {
+  V: { label: 'Voltage (V)', unit: 'V' },
+  I: { label: 'Current (A)', unit: 'A' },
+  R: { label: 'Resistance (Ω)', unit: 'Ω', positive: true },
+} satisfies Record<string, FieldRule>;
 
 type SolverType = 'ohms_law' | 'series_parallel' | 'voltage_divider' | 'current_divider' | 'thevenin' | 'power';
 
@@ -47,28 +53,28 @@ const QuickSolverTab = () => {
     switch (solverType) {
       case 'ohms_law':
         setResult(solveOhmsLaw({
-          V: ohmV ? parseQuantity(ohmV, 'V') : undefined,
-          I: ohmI ? parseQuantity(ohmI, 'A') : undefined,
-          R: ohmR ? parseQuantity(ohmR, 'Ω') : undefined,
+          V: ohmV ? parseField(ohmV, Q.V) : undefined,
+          I: ohmI ? parseField(ohmI, Q.I) : undefined,
+          R: ohmR ? parseField(ohmR, Q.R) : undefined,
         }));
         break;
       case 'series_parallel':
-        setResult(solveSeriesParallel(resistors.map(r => parseQuantity(r, 'Ω')), spConfig));
+        setResult(solveSeriesParallel(resistors.map((r, i) => parseField(r, { label: `R${i + 1} (Ω)`, unit: 'Ω', positive: true })), spConfig));
         break;
       case 'voltage_divider':
-        setResult(solveVoltageDivider(parseQuantity(vdVs, 'V'), parseQuantity(vdR1, 'Ω'), parseQuantity(vdR2, 'Ω')));
+        setResult(solveVoltageDivider(parseField(vdVs, { label: 'V_source (V)', unit: 'V' }), parseField(vdR1, { label: 'R₁ (Ω)', unit: 'Ω', positive: true }), parseField(vdR2, { label: 'R₂ (Ω)', unit: 'Ω', positive: true })));
         break;
       case 'current_divider':
-        setResult(solveCurrentDivider(parseQuantity(cdIs, 'A'), parseQuantity(cdR1, 'Ω'), parseQuantity(cdR2, 'Ω')));
+        setResult(solveCurrentDivider(parseField(cdIs, { label: 'I_source (A)', unit: 'A' }), parseField(cdR1, { label: 'R₁ (Ω)', unit: 'Ω', positive: true }), parseField(cdR2, { label: 'R₂ (Ω)', unit: 'Ω', positive: true })));
         break;
       case 'thevenin':
-        setResult(solveThevenin(parseQuantity(thVoc, 'V'), parseQuantity(thIsc, 'A')));
+        setResult(solveThevenin(parseField(thVoc, { label: 'V_oc (V)', unit: 'V' }), parseField(thIsc, { label: 'I_sc (A)', unit: 'A' })));
         break;
       case 'power':
         setResult(solvePower({
-          V: ohmV ? parseQuantity(ohmV, 'V') : undefined,
-          I: ohmI ? parseQuantity(ohmI, 'A') : undefined,
-          R: ohmR ? parseQuantity(ohmR, 'Ω') : undefined,
+          V: ohmV ? parseField(ohmV, Q.V) : undefined,
+          I: ohmI ? parseField(ohmI, Q.I) : undefined,
+          R: ohmR ? parseField(ohmR, Q.R) : undefined,
         }));
         break;
 
@@ -233,7 +239,7 @@ const QuickSolverTab = () => {
                 <div key={i} className="px-4 py-2 rounded-md bg-primary/10 border border-primary/30">
                   <span className="text-xs text-muted-foreground">{r.label}</span>
                   <p className="text-lg font-mono font-bold text-primary glow-text">
-                    {r.value} <span className="text-xs text-muted-foreground">{r.unit}</span>
+                    {Number.isFinite(Number(r.value)) ? formatEngineering(Number(r.value), r.unit) : `${r.value} ${r.unit}`}
                   </p>
                 </div>
               ))}

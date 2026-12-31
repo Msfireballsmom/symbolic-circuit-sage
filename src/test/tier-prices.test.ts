@@ -2,16 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { TIERS } from '@/lib/tier-config';
 import { COMPARISON_ROWS } from '@/pages/PricingPage';
 
-describe('Preserved future tier prices', () => {
+describe('Approved plan prices', () => {
   it.each([
-    ['basic', 7.99],
-    ['student', 11.99],
-    ['pro', 15.99],
-    ['team', 89.99],
-  ] as const)('keeps %s at $%s per month', (tier, amount) => {
+    ['student', 6.99, 'mo'],
+    ['pro', 11.99, 'mo'],
+    ['team', 5, 'seat/mo'],
+  ] as const)('keeps %s at $%s per %s', (tier, amount, interval) => {
     expect(TIERS[tier].priceAmount).toBe(amount);
     expect(TIERS[tier].price).toBe(`$${amount.toFixed(2)}`);
-    expect(TIERS[tier].interval).toBe('mo');
+    expect(TIERS[tier].interval).toBe(interval);
   });
 
   it('advertises no disabled or nonexistent capabilities in tier features or comparison labels', () => {

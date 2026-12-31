@@ -235,14 +235,14 @@ export function solveDCOperatingPoint(model: CircuitModel, opts: DCOptions = {})
         if (R === Infinity) { steps.push(`${c.id} is an open circuit.`); break; }
         const g = 1 / R;
         add(i, i, g); add(j, j, g); add(i, j, -g); add(j, i, -g);
-        steps.push(`KCL stamp: ${c.id} = ${R.toPrecision(6)} Ω → conductance ${g.toPrecision(6)} S between ${a0} and ${a1}.`);
+        steps.push(`KCL stamp (this part's contribution to the node equations): ${c.id} = ${R.toPrecision(6)} Ω → conductance ${g.toPrecision(6)} S between ${a0} and ${a1}.`);
         break;
       }
       case "isource": {
         const val = sourceValue(c, opts);
         if (i >= 0) b[i] += val;
         if (j >= 0) b[j] -= val;
-        steps.push(`KCL stamp: ${c.id} drives ${val} A into ${a0} and out of ${a1}.`);
+        steps.push(`KCL stamp (this part's contribution to the node equations): ${c.id} drives ${val} A into ${a0} and out of ${a1}.`);
         break;
       }
       case "vccs":
@@ -253,7 +253,7 @@ export function solveDCOperatingPoint(model: CircuitModel, opts: DCOptions = {})
         for (const [idx, coef] of e.terms) { add(i, idx, -g * coef); add(j, idx, g * coef); }
         if (i >= 0) b[i] += g * e.k;
         if (j >= 0) b[j] -= g * e.k;
-        steps.push(`KCL stamp: ${c.id} drives ${g} × (${c.kind === "vccs" ? "control voltage" : "control current"}) into ${a0}.`);
+        steps.push(`KCL stamp (this part's contribution to the node equations): ${c.id} drives ${g} × (${c.kind === "vccs" ? "control voltage" : "control current"}) into ${a0}.`);
         break;
       }
       case "capacitor":
@@ -519,11 +519,11 @@ export function solveFirstOrder(
   const label = tgt.type === "node" ? `v(${tgt.ref})` : `i(${tgt.ref})`;
   const steps = [
     `Storage element: ${el.id} between ${e0} and ${e1}, initial ${isCap ? "voltage" : "current"} ${x0} ${isCap ? "V" : "A"}.`,
-    `Kill independent sources, remove ${el.id}, apply 1 A across its terminals: R_eq = ${req.toPrecision(6)} Ω.`,
+    `Turn off (zero) the independent sources, remove ${el.id}, apply 1 A across its terminals: R_eq = ${req.toPrecision(6)} Ω.`,
     `Time constant: τ = ${isCap ? "R_eq·C" : "L/R_eq"} = ${tau.toPrecision(6)} s.`,
     `At t = 0⁺ replace ${el.id} by a ${isCap ? `${x0} V voltage source` : `${x0} A current source`} (continuity) and solve: ${label}(0⁺) = ${v0.toPrecision(6)} ${units}.`,
     `As t → ∞ the ${isCap ? "capacitor is open" : "inductor is a short"}: ${label}(∞) = ${vinf.toPrecision(6)} ${units}.`,
-    `${label}(t) = ${vinf.toPrecision(6)} + (${(v0 - vinf).toPrecision(6)})·e^(−t/${tau.toPrecision(6)}).`,
+    `${label}(t) = ${vinf.toPrecision(6)} ${(v0 - vinf) < 0 ? '−' : '+'} ${Math.abs(v0 - vinf).toPrecision(6)}·e^(−t/${tau.toPrecision(6)}).`,
     at === "inf" ? `${label}(∞) = ${val.toPrecision(6)} ${units}.` : `${label}(${t}) = ${val.toPrecision(6)} ${units}.`,
   ];
   return { value: val, v0, vinf, tau, steps, units };

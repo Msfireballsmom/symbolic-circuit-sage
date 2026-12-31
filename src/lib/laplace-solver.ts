@@ -262,7 +262,7 @@ export function solveLaplace(input: LaplaceInput): LaplaceResult {
   const isStable = poles.every(p => p.re < 0);
   const isMarginally = poles.some(p => Math.abs(p.re) < 1e-10 && Math.abs(p.im) > 1e-10);
   if (isStable) {
-    steps.push(`  ✓ All poles have negative real parts → BIBO STABLE`);
+    steps.push(`  ✓ All poles have negative real parts → BIBO stable (bounded input, bounded output: the output stays finite for any finite input)`);
   } else if (isMarginally) {
     steps.push(`  ⚠ Poles on imaginary axis → MARGINALLY STABLE`);
   } else {
@@ -405,7 +405,7 @@ export function solveLaplace(input: LaplaceInput): LaplaceResult {
     steps.push(`    Residue K = ${residue.re.toFixed(4)} ${residue.im >= 0 ? '+' : '-'} j${Math.abs(residue.im).toFixed(4)}`);
     steps.push(`    A = 2·Re(K) = ${A.toFixed(4)}, B = -2·Im(K) = ${B.toFixed(4)}`);
 
-    const timeDomain = `e^(${p1.re.toFixed(4)}t)[${A.toFixed(4)}·cos(${Math.abs(p1.im).toFixed(4)}t) + ${B.toFixed(4)}·sin(${Math.abs(p1.im).toFixed(4)}t)]`;
+    const timeDomain = `e^(${p1.re.toFixed(4)}t)[${A.toFixed(4)}·cos(${Math.abs(p1.im).toFixed(4)}t) ${B < 0 ? '-' : '+'} ${Math.abs(B).toFixed(4)}·sin(${Math.abs(p1.im).toFixed(4)}t)]`;
     
     partialFractions.push({
       coefficient: { re: residue.re, im: residue.im },
@@ -423,8 +423,15 @@ export function solveLaplace(input: LaplaceInput): LaplaceResult {
   steps.push(`  f(t) = L⁻¹{F(s)} for t ≥ 0:`);
   steps.push(``);
 
-  const timeDomainParts = partialFractions.map(pf => pf.timeDomain);
-  const timeDomainResponse = timeDomainParts.join(' + ');
+  const timeDomainResponse = partialFractions
+    .map((pf, i) => {
+      const td = pf.timeDomain;
+      const neg = td.startsWith('-');
+      const body = neg ? td.slice(1) : td;
+      if (i === 0) return neg ? `-${body}` : body;
+      return `${neg ? ' - ' : ' + '}${body}`;
+    })
+    .join('');
   steps.push(`  f(t) = ${timeDomainResponse}`);
   steps.push(``);
 

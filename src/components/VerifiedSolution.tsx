@@ -133,7 +133,7 @@ const VerifiedSolution = ({ parsed, onSolved }: { parsed: ParsedProblem; onSolve
           <div className="p-3 rounded-md bg-muted border border-border">
             <p className="text-xs font-semibold text-foreground mb-1">Not covered by the verified engine</p>
             <p className="text-[11px] text-muted-foreground">
-              {build.unsupported.map((u) => `${u.id} (${u.kind.replace(/_/g, " ")})`).join(", ")} —
+              {build.unsupported.map((u) => `${u.id} (${u.kind === "opamp" ? "op-amp" : u.kind.replace(/_/g, " ")})`).join(", ")} —
               the complete answer is withheld; these components cannot be omitted safely.
             </p>
           </div>
