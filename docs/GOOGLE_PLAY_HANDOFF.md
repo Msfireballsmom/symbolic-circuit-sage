@@ -114,7 +114,7 @@ Circuit Sage is a PWA. The Play package is a Trusted Web Activity.
 4. Package name: `com.autodration.circuitsage`
 5. Build: `bubblewrap build`
 6. The signed artifact is `app-release-bundle.aab`
-7. Copy the Play App Signing SHA-256 into `public/.well-known/assetlinks.json`, replacing `REPLACE_WITH_PLAY_APP_SIGNING_SHA256`
+7. Copy the Play App Signing SHA-256 into `public/.well-known/assetlinks.json`, next to the upload-key fingerprint
 8. Redeploy the website so Digital Asset Links match the Play certificate
 9. In Play Console, create the app, upload the AAB to an **internal testing** track only
 10. Do not promote to production until Barbi approves
