@@ -71,7 +71,7 @@ Capture phone screenshots at 1080×1920 or the Play-required phone size. Do not 
 
 | Question | Answer |
 | --- | --- |
-| Does the app collect or share user data? | Yes, limited hosting/analytics on the published website |
+| Does the app collect or share user data? | No. Problems stay in the browser, there is no account, and no visitor analytics run |
 | Account creation | No, in the current build |
 | Personal info | No name, email, or phone is required |
 | Photos / files | Text files only; photo upload is off |
@@ -82,7 +82,7 @@ Capture phone screenshots at 1080×1920 or the Play-required phone size. Do not 
 | Data sold | No |
 | Ads | No |
 
-Hosting notes for the form: Lovable visitor analytics records page visits without cookies or IP storage. Google Fonts receives the font request. Problem text is not sent to Circuit Sage servers.
+Hosting notes for the form: Cloudflare hosts the site and may keep standard server logs. Google Fonts receives the font request. Problem text is not sent to Circuit Sage servers.
 
 ## Content rating notes
 

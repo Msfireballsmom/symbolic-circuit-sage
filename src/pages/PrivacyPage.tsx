@@ -12,9 +12,8 @@ export default function PrivacyPage() {
       </section>
       <section className="space-y-2">
         <h3 className="text-base font-semibold text-foreground">Visits and hosting</h3>
-        <p>On the published site, page visits, time on page, page speed, errors, and clicks on buttons and links are recorded for every visitor. Lovable’s visitor analytics uses no cookies, stores nothing on your device, does not keep IP addresses, and does not identify visitors.</p>
-        <p>It records the pages visited, where visitors came from, their country, browser, operating system and device type, how long they stay, how fast pages load, errors, and clicks. Detailed data is kept for 90 days and daily summaries for a year. Lovable collects this data for us. <a href="https://lovable.dev/privacy" className="text-primary hover:underline">Lovable’s privacy policy</a> explains how it handles it.</p>
-        <p>The hosting provider may separately keep standard server logs, such as IP addresses and request times. Fonts are loaded from Google Fonts; Google receives the font request, including your IP address and browser information.</p>
+        <p>We do not run visitor analytics on circuitsage.autodration.com.</p>
+        <p>Cloudflare hosts the site and may keep standard server logs, such as IP addresses and request times. Fonts are loaded from Google Fonts; Google receives the font request, including your IP address and browser information.</p>
       </section>
       <section className="space-y-2">
         <h3 className="text-base font-semibold text-foreground">Other information</h3>
