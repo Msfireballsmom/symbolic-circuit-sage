@@ -29,6 +29,8 @@ Public pages: `/`, `/tools`, `/guides`, `/referrals`. Solvers live at `/app`.
 
 ## Hosting
 
+Work on and deploy from the `cloudflare` branch. Do not push this work to `main`: a Lovable project copies every push to `main`.
+
 Everything runs on Cloudflare's free plan as the Worker `circuit-sage`: static files, the API in `worker/`, and a D1 database of the same name.
 
 ```sh
