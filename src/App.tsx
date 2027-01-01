@@ -7,6 +7,7 @@ import { AuthProvider, useAuth } from "@/hooks/useAuth";
 import TermsNotice from "@/components/TermsNotice";
 import { FreeRunProvider } from "@/hooks/useFreeRun";
 import Index from "./pages/Index";
+import AccountPage from "./pages/AccountPage";
 import AuthPage from "./pages/AuthPage";
 import AdminPage from "./pages/AdminPage";
 import NotFound from "./pages/NotFound";
@@ -45,8 +46,9 @@ const AuthRoute = ({ children }: { children: React.ReactNode }) => {
 
 const AppRoutes = () => (
   <Routes>
-    <Route path="/auth" element={<Navigate to="/app" replace />} />
+    <Route path="/auth" element={<Navigate to="/login" replace />} />
     <Route path="/login" element={AUTH_ENABLED ? <AuthRoute><AuthPage /></AuthRoute> : <Navigate to="/app" replace />} />
+    <Route path="/account" element={AUTH_ENABLED ? <AccountPage /> : <Navigate to="/app" replace />} />
     <Route path="/admin" element={<AdminPage />} />
     <Route path="/pricing" element={SALES_UI_ENABLED ? <PricingPage /> : <Navigate to="/" replace />} />
     <Route path="/contact" element={<ContactPage />} />

@@ -2,7 +2,7 @@
 
 This document is for David’s Google Play Console. Do **not** publish the listing publicly and do **not** turn on real payments until Barbi approves.
 
-`AUTH_ENABLED`, `PAYMENTS_ENABLED`, and `SALES_UI_ENABLED` stay `false` in `src/lib/feature-flags.ts`. Every working solver currently runs free with no account.
+`PAYMENTS_ENABLED` and `SALES_UI_ENABLED` stay `false` in `src/lib/feature-flags.ts`. Every working solver currently runs free with no account. An optional account keeps saved problems and allows reading a circuit from a photo.
 
 ## Store listing (ASO)
 
@@ -34,9 +34,9 @@ Working solvers:
 
 A number is shown only after an independent check. If the circuit is incomplete or outside the tested scope, the answer is withheld.
 
-Photo upload, Fourier series, and practice exams are not part of this release.
+Fourier series and practice exams are not part of this release.
 
-Problems stay in the browser. No account is required in the current build.
+No account is needed, and without one your problems stay in the browser. With a free account you can keep saved problems and read a circuit from a photo. AI reads the photo and can make mistakes, so you confirm every part before anything is solved.
 ```
 
 **Keyword targets:** circuit solver, nodal analysis, AC phasor, complex impedance, power factor, RC transient, RL transient, RLC resonance, Q factor, Bode plot, Laplace transform, Thevenin equivalent, voltage divider, engineering homework, circuit analysis app
@@ -58,7 +58,7 @@ Capture phone screenshots at 1080×1920 or the Play-required phone size. Do not 
 
 ## TWA verification checklist
 
-- [ ] Published HTTPS origin, not a Lovable preview host
+- [ ] Published HTTPS origin, not a preview host
 - [ ] `manifest.webmanifest` start_url and scope are `/`
 - [ ] 192, 512, and maskable icons resolve
 - [ ] `/.well-known/assetlinks.json` contains the Play App Signing SHA-256
@@ -71,18 +71,19 @@ Capture phone screenshots at 1080×1920 or the Play-required phone size. Do not 
 
 | Question | Answer |
 | --- | --- |
-| Does the app collect or share user data? | No. Problems stay in the browser, there is no account, and no visitor analytics run |
-| Account creation | No, in the current build |
-| Personal info | No name, email, or phone is required |
-| Photos / files | Text files only; photo upload is off |
+| Does the app collect or share user data? | Collects, only from people who make an account. Not shared; Cloudflare processes it for us. No visitor analytics run |
+| Account creation | Optional, email and password |
+| Personal info | Email address, and a name if given. Used for the account only. Optional, because the account is |
+| Photos / files | A circuit photo the person chooses is sent to be read and is not kept (processed ephemerally). Text files stay in the browser |
+| App activity | Saved problems and a count of solves per day, for account holders |
 | Location | No precise location |
 | Financial info | No payments in the current build |
 | Data encrypted in transit | Yes, HTTPS on the published site |
-| Users can request deletion | Browser-local saved problems can be deleted in the Saved tab or by clearing site data |
+| Users can request deletion | Yes: `https://circuitsage.autodration.com/account` deletes the account and everything in it at once, and explains how to ask by email |
 | Data sold | No |
 | Ads | No |
 
-Hosting notes for the form: Cloudflare hosts the site and may keep standard server logs. Google Fonts receives the font request. Problem text is not sent to Circuit Sage servers.
+Hosting notes for the form: Cloudflare hosts the site and may keep standard server logs. Google Fonts receives the font request. Problem text is not sent to Circuit Sage servers unless a signed-in person saves it or types it with a photo.
 
 ## Content rating notes
 
@@ -102,7 +103,7 @@ Use the published HTTPS origin after the site is live. Until then, do not submit
 - Contact page: `https://circuitsage.autodration.com/contact`
 - Contact: Autodration LLC, Michigan, contact@autodration.com
 
-Do not use a Lovable preview host for the Play listing.
+Do not use a preview host for the Play listing.
 
 ## Android TWA / AAB build
 
@@ -123,15 +124,15 @@ Capacitor alternative: wrap the production `dist/` build, set the same package n
 
 ## Payments stay off
 
-Leave `PAYMENTS_ENABLED = false` and `AUTH_ENABLED = false`. Stripe checkout code remains in the repo and is unreachable from the UI.
+Leave `VITE_BILLING_ENABLED` unset and the Worker's `CHECKOUT_ENABLED` at `false`. Stripe checkout code is in `worker/billing.ts`, is unreachable from the UI, and refuses every request while it is off.
 
 Google Play Billing hook, for later:
 
 1. Create Play products only after Barbi approves prices
 2. Add a Play Billing client in the TWA/Android wrapper
-3. Verify purchases on a service-role backend
-4. Write `subscription_tier` only from that service-role path
-5. Then set `AUTH_ENABLED`, `PAYMENTS_ENABLED`, and `SALES_UI_ENABLED` to true
+3. Verify purchases in the Worker
+4. Write `subscription_tier` only from that Worker path
+5. Then set `VITE_BILLING_ENABLED` and `CHECKOUT_ENABLED` to true
 
 Until then, `/pricing` redirects to the public landing page and no plan cards are shown.
 

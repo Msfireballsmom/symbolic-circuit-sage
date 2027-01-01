@@ -1,10 +1,10 @@
-import { Zap, LogOut, Crown, Tag } from "lucide-react";
+import { Zap, Crown, Tag, UserRound } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import SolveCounter from "@/components/SolveCounter";
 import { TIERS, TierKey } from "@/lib/tier-config";
-import { AUTH_ENABLED, SALES_UI_ENABLED } from "@/lib/feature-flags";
+import { AUTH_ENABLED, PAYMENTS_ENABLED, SALES_UI_ENABLED } from "@/lib/feature-flags";
 import { SOLVER_PATH } from "@/lib/site-config";
 
 const TIER_LABELS: Record<string, string> = {
@@ -21,7 +21,7 @@ const NAV = [
 ];
 
 const SolverHeader = () => {
-  const { user, profile, subscription, signOut } = useAuth();
+  const { user, profile, subscription, loading, isTestMode, signOut } = useAuth();
   const navigate = useNavigate();
 
   const tier = subscription?.tier;
@@ -67,13 +67,17 @@ const SolverHeader = () => {
           </Button>
           )}
 
+          {AUTH_ENABLED && !user && !loading && (
+            <Link to="/login" className="inline-flex min-h-9 items-center rounded-md px-2.5 text-sm text-muted-foreground transition-colors hover:text-foreground">Sign in</Link>
+          )}
+
           {AUTH_ENABLED && user && (
             <div className="flex items-center gap-2">
               {hasPaid ? (
                 <span className="flex items-center gap-1 px-2 py-1 rounded-md bg-primary/10 border border-primary/30 text-primary text-[10px] font-semibold">
                   <Crown className="w-3 h-3" /> {tierLabel}
                 </span>
-              ) : (
+              ) : PAYMENTS_ENABLED && (
                 <Button
                   variant="ghost"
                   size="sm"
@@ -83,12 +87,14 @@ const SolverHeader = () => {
                   <Crown className="w-3 h-3" /> Upgrade
                 </Button>
               )}
-              <span className="text-xs text-muted-foreground hidden md:inline truncate max-w-[120px]">
-                {profile?.full_name || profile?.email}
-              </span>
-              <Button variant="ghost" size="sm" className="h-7 px-2 text-xs gap-1" onClick={signOut}>
-                <LogOut className="w-3 h-3" />
-              </Button>
+              {isTestMode ? (
+                <Button variant="ghost" size="sm" className="h-9 px-2 text-xs" onClick={() => void signOut()}>Sign out</Button>
+              ) : (
+                <Link to="/account" className="inline-flex min-h-9 items-center gap-1.5 rounded-md px-2 text-sm text-muted-foreground transition-colors hover:text-foreground">
+                  <UserRound className="w-4 h-4" aria-hidden="true" />
+                  <span className="truncate max-w-[120px]">{profile?.full_name || 'Account'}</span>
+                </Link>
+              )}
             </div>
           )}
         </div>

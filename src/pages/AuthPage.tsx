@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { useAuth, TEST_MODE_ENABLED } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -40,13 +41,13 @@ const AuthPage = () => {
           <h1 className="text-2xl font-bold text-foreground">
             Circuit <span className="text-primary glow-text">Sage</span>
           </h1>
-          <p className="text-sm text-muted-foreground">Reads your assignment. Shows every step.</p>
+          <p className="text-sm text-muted-foreground">An account keeps your saved problems and lets you read circuits from photos. The <Link to="/app" className="text-primary hover:underline">solvers</Link> work without one.</p>
         </div>
 
         {/* Auth Form */}
         <div className="p-6 rounded-xl bg-card border border-border space-y-4">
           <h2 className="text-lg font-semibold text-foreground text-center">
-            {isSignUp ? "Create Account" : "Welcome Back"}
+            {isSignUp ? "Create account" : "Sign in"}
           </h2>
 
           <form onSubmit={handleSubmit} className="space-y-3">
@@ -54,11 +55,13 @@ const AuthPage = () => {
               <div className="relative">
                 <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input
-                  placeholder="Full name"
+                  placeholder="Name (optional)"
+                  aria-label="Name (optional)"
+                  autoComplete="name"
+                  maxLength={100}
                   value={fullName}
                   onChange={e => setFullName(e.target.value)}
                   className="pl-10 h-11 bg-background"
-                  required
                 />
               </div>
             )}
@@ -67,6 +70,8 @@ const AuthPage = () => {
               <Input
                 type="email"
                 placeholder="Email address"
+                aria-label="Email address"
+                autoComplete="email"
                 value={email}
                 onChange={e => setEmail(e.target.value)}
                 className="pl-10 h-11 bg-background"
@@ -77,15 +82,19 @@ const AuthPage = () => {
               <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <Input
                 type={showPassword ? "text" : "password"}
-                placeholder="Password"
+                placeholder={isSignUp ? "Password (8 or more characters)" : "Password"}
+                aria-label="Password"
+                autoComplete={isSignUp ? "new-password" : "current-password"}
                 value={password}
                 onChange={e => setPassword(e.target.value)}
                 className="pl-10 pr-10 h-11 bg-background"
                 required
-                minLength={6}
+                minLength={isSignUp ? 8 : undefined}
+                maxLength={200}
               />
               <button
                 type="button"
+                aria-label={showPassword ? "Hide password" : "Show password"}
                 onClick={() => setShowPassword(!showPassword)}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
               >
@@ -94,22 +103,24 @@ const AuthPage = () => {
             </div>
 
             {error && (
-              <p className="text-xs text-destructive bg-destructive/10 border border-destructive/20 rounded-md p-2">{error}</p>
+              <p role="alert" className="text-xs text-destructive bg-destructive/10 border border-destructive/20 rounded-md p-2">{error}</p>
             )}
 
             <Button type="submit" className="w-full h-11 gap-2" disabled={loading}>
-              {loading ? "Please wait..." : isSignUp ? "Create Account" : "Sign In"}
+              {loading ? "Please wait..." : isSignUp ? "Create account" : "Sign in"}
               <ArrowRight className="w-4 h-4" />
             </Button>
           </form>
 
           <div className="text-center">
             <button
+              type="button"
               onClick={() => { setIsSignUp(!isSignUp); setError(""); }}
               className="text-xs text-muted-foreground hover:text-primary transition-colors"
             >
               {isSignUp ? "Already have an account? Sign in" : "Don't have an account? Sign up"}
             </button>
+            {!isSignUp && <p className="mt-3 text-xs text-muted-foreground">Forgot your password? <Link to="/contact" className="text-primary hover:underline">Contact us</Link>.</p>}
           </div>
         </div>
 
@@ -147,8 +158,8 @@ const AuthPage = () => {
         </div>
         )}
 
-        <p className="text-[10px] text-muted-foreground text-center">
-          By signing up you agree to our Terms of Service
+        <p className="text-xs text-muted-foreground text-center">
+          By creating an account you agree to the <Link to="/terms" className="text-primary hover:underline">Terms</Link>. See what we keep in the <Link to="/privacy" className="text-primary hover:underline">Privacy page</Link>.
         </p>
       </div>
     </div>

@@ -53,7 +53,7 @@ describe("Security lockdown", () => {
   });
 
   it("keeps sales and payments off and finds no eval of user input", () => {
-    expect(AUTH_ENABLED).toBe(false);
+    expect(AUTH_ENABLED).toBe(true);
     expect(PAYMENTS_ENABLED).toBe(false);
     expect(SALES_UI_ENABLED).toBe(false);
     const files = [
@@ -70,18 +70,13 @@ describe("Security lockdown", () => {
     }
   });
 
-  it("keeps AI edge functions on schema checks, rate limits, and safe errors", () => {
-    const safety = read("supabase/functions/_shared/ai-safety.ts");
-    const extract = read("supabase/functions/circuit-extract/index.ts");
-    const checkout = read("supabase/functions/create-checkout/index.ts");
-    const subscription = read("supabase/functions/check-subscription/index.ts");
-    expect(safety).toContain("consume_ai_request");
-    expect(safety).toContain("readBody");
-    expect(extract).toContain("safeParse");
-    expect(checkout).toContain("Checkout is unavailable.");
-    expect(subscription).toContain("Subscription check failed.");
-    expect(checkout).not.toContain("error.stack");
-    expect(subscription).not.toContain("error.stack");
-    expect(read("supabase/migrations/20261221200000_lock_guest_solves_and_tier_columns.sql")).toContain("guest_solves");
+  it("keeps checkout off in the published Worker and holds no secret", () => {
+    const config = read("wrangler.jsonc");
+    expect(config).toMatch(/"CHECKOUT_ENABLED": "false"/);
+    expect(config).toMatch(/"ALLOWED_PRICE_IDS": ""/);
+    for (const file of ["wrangler.jsonc", ".env.example", "worker/auth.ts", "worker/ai.ts", "worker/billing.ts"]) {
+      expect(read(file)).not.toMatch(/\b(sk|rk|whsec)_(live|test)?_?[A-Za-z0-9]{8,}/);
+      expect(read(file)).not.toMatch(/supabase|lovable/i);
+    }
   });
 });

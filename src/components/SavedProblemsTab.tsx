@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -6,9 +6,10 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Bookmark, Trash2, Download, Upload, Search, Clock, Tag, FolderOpen, ExternalLink } from "lucide-react";
 import { useToast } from '@/components/ui/use-toast';
 import {
-  addSaved, readSaved, writeSaved, describeDCComponents, exportSavedBackup, importSavedBackup,
-  SAVED_TEXT_MAX, SAVED_TITLE_MAX, type SavedProblem,
+  describeDCComponents, exportSavedBackup, readSaved, SAVED_TEXT_MAX, SAVED_TITLE_MAX, type SavedProblem,
 } from '@/lib/saved-problems';
+import { useSaved } from '@/hooks/useSaved';
+import { errorMessage } from '@/lib/utils';
 
 const KIND_LABEL: Record<SavedProblem['kind'], string> = {
   note: 'Note only',
@@ -20,6 +21,8 @@ const CATEGORIES = ['DC', 'Transient', 'RLC', 'AC', 'Mesh', 'Laplace'];
 
 const SavedProblemsTab = ({ onOpen }: { onOpen?: (problem: SavedProblem) => void }) => {
   const { toast } = useToast();
+  const saved = useSaved();
+  const [loadError, setLoadError] = useState('');
   const [problems, setProblems] = useState<SavedProblem[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [filterCategory, setFilterCategory] = useState<string>('all');
@@ -46,46 +49,64 @@ const SavedProblemsTab = ({ onOpen }: { onOpen?: (problem: SavedProblem) => void
 
   const importBackup = async (file: File | undefined) => {
     if (!file) return;
-    const outcome = importSavedBackup(await file.text());
+    const outcome = await saved.importBackup(await file.text());
     if (outcome.ok === false) {
       setBackupNote(outcome.reason);
     } else {
-      setProblems(readSaved());
+      await load();
       setBackupNote(`Imported ${outcome.added} item${outcome.added === 1 ? '' : 's'}${outcome.skipped ? `, skipped ${outcome.skipped} already here` : ''}${outcome.invalid ? `, ignored ${outcome.invalid} unreadable` : ''}.`);
     }
     if (importRef.current) importRef.current.value = '';
   };
 
-  useEffect(() => { setProblems(readSaved()); }, []);
+  const { list } = saved;
+  const load = useCallback(async () => {
+    try {
+      setProblems(await list());
+      setLoadError('');
+    } catch (error) {
+      setProblems([]);
+      setLoadError(errorMessage(error));
+    }
+  }, [list]);
+  useEffect(() => { void load(); }, [load]);
 
-  const addProblem = () => {
+  /** Items saved in this browser before signing in. They stay here as well after copying. */
+  const inBrowser = saved.inAccount ? readSaved().filter(p => !problems.some(q => q.id === p.id)) : [];
+  const copyToAccount = async () => {
+    const outcome = await saved.importBackup(exportSavedBackup(inBrowser));
+    setBackupNote(outcome.ok === false ? outcome.reason : `Copied ${outcome.added} item${outcome.added === 1 ? '' : 's'} to your account.`);
+    await load();
+  };
+
+  const addProblem = async () => {
     if (!newTitle.trim() || !newDesc.trim()) {
       setFormError('Enter both a title and the problem text.');
       return;
     }
-    const outcome = addSaved({ title: newTitle, description: newDesc.trim(), category: newCategory, kind: 'note' });
+    const outcome = await saved.save({ title: newTitle, description: newDesc.trim(), category: newCategory, kind: 'note' });
     if (outcome.ok === false) {
       setFormError(outcome.reason);
       return;
     }
-    setProblems(readSaved());
+    await load();
     setFormError('');
     setNewTitle('');
     setNewDesc('');
     setShowAdd(false);
   };
 
-  const deleteProblem = (id: string) => {
-    const updated = problems.filter(p => p.id !== id);
-    if (!writeSaved(updated)) {
+  const deleteProblem = async (id: string) => {
+    const failure = await saved.remove(id);
+    if (failure) {
       toast({
-        title: 'Could not save to this browser',
-        description: 'Browser storage is full or blocked, so this change was not stored. Free some space or exit private browsing and try again.',
+        title: 'Not deleted',
+        description: failure,
         variant: 'destructive',
       });
       return; // keep the list unchanged so the screen never claims a change that did not happen
     }
-    setProblems(updated);
+    setProblems(current => current.filter(p => p.id !== id));
   };
 
   const categories = ['all', ...Array.from(new Set(problems.map(p => p.category)))];
@@ -136,14 +157,22 @@ const SavedProblemsTab = ({ onOpen }: { onOpen?: (problem: SavedProblem) => void
           {backupNote && <span role="status" className="text-xs text-muted-foreground">{backupNote}</span>}
         </div>
         <p className="text-xs text-muted-foreground mb-4">
-          Kept only in this browser. Circuits saved from DC Nodal and text saved from Snap &amp; Solve can be opened again;
+          {saved.inAccount ? 'Kept in your account.' : 'Kept only in this browser.'} Circuits saved from DC Nodal and text saved from Snap &amp; Solve can be opened again;
           answers are never stored, so each one is solved and checked afresh.
         </p>
+
+        {loadError && <p role="alert" className="text-xs text-destructive mb-4">Your saved items could not be loaded: {loadError}</p>}
+        {!loadError && inBrowser.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 mb-4 text-xs text-muted-foreground">
+            <span>{inBrowser.length} item{inBrowser.length === 1 ? ' is' : 's are'} saved only in this browser.</span>
+            <Button variant="outline" size="sm" className="text-xs" onClick={() => void copyToAccount()}>Copy to my account</Button>
+          </div>
+        )}
 
         {showAdd && (
           <form
             className="p-3 rounded-md bg-muted/50 border border-border mb-4 space-y-3"
-            onSubmit={e => { e.preventDefault(); addProblem(); }}
+            onSubmit={e => { e.preventDefault(); void addProblem(); }}
           >
             <Input
               aria-label="Problem title"
@@ -275,7 +304,7 @@ const SavedProblemsTab = ({ onOpen }: { onOpen?: (problem: SavedProblem) => void
                       size="sm"
                       aria-label={`Delete ${problem.title}`}
                       className="h-10 w-10 p-0 text-destructive/80 hover:text-destructive shrink-0"
-                      onClick={() => deleteProblem(problem.id)}
+                      onClick={() => void deleteProblem(problem.id)}
                     >
                       <Trash2 className="w-4 h-4" />
                     </Button>

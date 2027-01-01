@@ -7,14 +7,14 @@ export const WORKFLOW_AVAILABILITY = {
   bode: { enabled: true, reason: 'RC low-pass, RC high-pass, series band-pass, and capacitor voltage. Samples are checked against a second H(jω) formula.' },
   homework: { enabled: true, reason: 'Numeric comparison within 2% (or 1e-6 absolute) of a verified calculator. Written steps are not graded. Op-amps are not checked.' },
   exam: { enabled: false, reason: 'Exam correctness and answer keys are not independently validated. Attempts must not be counted as correct answers.' },
-  photo: { enabled: false, reason: 'Photo and PDF extraction are not implemented. The upload control is disabled; paste the problem text or upload a .txt file instead. Nothing is extracted from an image.' },
-  generation: { enabled: false, reason: 'Authenticated administrator generation and independent answer grading have not been validated end-to-end.' },
-  history: { enabled: false, reason: 'Administrator report persistence and readback have not been validated with a real administrator account.' },
+  photo: { enabled: true, reason: 'Signed-in people only. AI reads a PNG, JPEG or WebP into a draft netlist; nothing is solved until every part is confirmed. PDF and Word files are not read.' },
+  generation: { enabled: true, reason: 'Administrators only. AI drafts are solved by the checked solvers and pass only when the draft answers agree.' },
+  history: { enabled: true, reason: 'Administrators only. Test reports are stored with the site and can be listed again.' },
   dc: { enabled: true, reason: 'Independent branch equations, KCL and power checks are required before displaying results.' },
   transient: { enabled: true, reason: 'Series RC/RL only, explicit initial conditions, independent endpoint equations and physical checks.' },
   rlc: { enabled: true, reason: 'Tested series natural/step and parallel natural responses only; endpoint failures withhold results.' },
   sage: { enabled: true, reason: 'Confirmed text circuit only; unsupported components or questions withhold the whole answer.' },
-  saved: { enabled: true, reason: 'Browser-local notes only, not cloud synchronization or certified answers.' },
+  saved: { enabled: true, reason: 'Kept in the account when signed in, otherwise in this browser. Answers are never stored.' },
   reference: { enabled: true, reason: 'Formula reference, not a numerical solution or course certification.' },
 } as const;
 export type WorkflowId = keyof typeof WORKFLOW_AVAILABILITY;

@@ -7,7 +7,7 @@ import { decodeSharedSolution, encodeSharedSolution } from "@/lib/share-solution
 
 describe("Public discovery files stay honest and crawlable", () => {
   it("keeps sales flags off", () => {
-    expect(AUTH_ENABLED).toBe(false);
+    expect(AUTH_ENABLED).toBe(true);
     expect(PAYMENTS_ENABLED).toBe(false);
     expect(SALES_UI_ENABLED).toBe(false);
   });

@@ -1,14 +1,18 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, ReactNode } from "react";
 import { useAuth } from "@/hooks/useAuth";
-import { AUTH_ENABLED } from "@/lib/feature-flags";
+import { callApi } from "@/lib/api";
+import { PAYMENTS_ENABLED } from "@/lib/feature-flags";
 
 /**
  * Free monthly full run.
  *
- * Every student — signed in, no subscription — gets one complete end-to-end run
+ * While plans are on sale, everyone without one gets one complete end-to-end run
  * per calendar month: snap & solve, parsed component review, the full solution,
  * drawings, homework check, save and export. The meter is only charged once the
- * solve actually completes, never on opening a tab.
+ * solve actually completes, never on opening a tab. While plans are off sale,
+ * nothing is metered and every solver stays open.
+ *
+ * A signed-in person's solves are also counted per day, whether or not plans are on sale.
  */
 
 interface FreeRunState {
@@ -16,6 +20,8 @@ interface FreeRunState {
   available: boolean;
   /** The run was already completed this month. */
   consumed: boolean;
+  /** Still asking the server whether this guest has used the run. */
+  checking: boolean;
   /** Calendar month the entitlement belongs to, e.g. "2026-08". */
   period: string;
   /** Charge the meter. Call this only after a solve produced a real result. */
@@ -41,27 +47,44 @@ function readUsed(key: string): boolean {
 }
 
 export const FreeRunProvider = ({ children }: { children: ReactNode }) => {
-  const { user } = useAuth();
+  const { user, incrementSolve } = useAuth();
   const period = currentPeriod();
   const userId = user?.id ?? "anonymous";
   const key = storageKey(userId, period);
   // Read during render, so a used run is never shown as available for a moment.
   const [usedKey, setUsedKey] = useState<string | null>(null);
-  const consumed = AUTH_ENABLED && (usedKey === key || readUsed(key));
+  const consumed = PAYMENTS_ENABLED && (usedKey === key || readUsed(key));
 
-  const markSolveCompleted = useCallback(() => {
-    if (!AUTH_ENABLED || consumed) return;
+  // A guest who cleared the browser still has a used run on the server.
+  const [checkedKey, setCheckedKey] = useState<string | null>(null);
+  const checking = PAYMENTS_ENABLED && !user && !consumed && checkedKey !== key;
+  useEffect(() => {
+    if (!PAYMENTS_ENABLED || user) return;
+    callApi<{ used: boolean }>("guest-solve", undefined, "GET")
+      .then(({ used }) => { if (used) setUsedKey(key); })
+      .catch(() => { /* offline: this browser's own record decides */ })
+      .finally(() => setCheckedKey(key));
+  }, [user, key]);
+
+  const finish = () => {
+    void incrementSolve();
+    if (!PAYMENTS_ENABLED || consumed) return;
     try {
       localStorage.setItem(key, "used");
     } catch {
       /* storage unavailable — the run still counts for this session */
     }
     setUsedKey(key);
-  }, [consumed, key]);
+    if (!user) void callApi("guest-solve").catch(() => {});
+  };
+  // One stable function: solvers call it from an effect, so a new one would count the same solve twice.
+  const latest = useRef(finish);
+  latest.current = finish;
+  const markSolveCompleted = useCallback(() => latest.current(), []);
 
   const value = useMemo<FreeRunState>(
-    () => ({ available: !consumed, consumed, period, markSolveCompleted }),
-    [consumed, period, markSolveCompleted],
+    () => ({ available: !consumed && !checking, consumed, checking, period, markSolveCompleted }),
+    [consumed, checking, period, markSolveCompleted],
   );
 
   return <FreeRunContext.Provider value={value}>{children}</FreeRunContext.Provider>;

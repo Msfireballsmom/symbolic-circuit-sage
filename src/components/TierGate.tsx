@@ -15,7 +15,7 @@ interface TierGateProps {
 
 const TierGate = ({ children, tabId }: TierGateProps) => {
   const { user, subscription, loading } = useAuth();
-  const { available } = useFreeRun();
+  const { available, checking } = useFreeRun();
   // Counting the run must not take the finished solution off the screen, so a solver that this
   // person opened with the free run stays open until they leave it.
   const person = user?.id ?? "guest";
@@ -37,7 +37,7 @@ const TierGate = ({ children, tabId }: TierGateProps) => {
     return <>{children}</>;
   }
 
-  if (loading) return <p role="status" className="p-8 text-center text-sm text-muted-foreground">Checking your plan…</p>;
+  if (loading || checking) return <p role="status" className="p-8 text-center text-sm text-muted-foreground">Checking your plan…</p>;
 
   // One complete run each month, no subscription required. The meter is only
   // charged once a solve finishes, so nothing here is gated in advance.

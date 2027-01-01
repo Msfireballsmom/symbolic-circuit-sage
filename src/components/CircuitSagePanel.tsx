@@ -4,7 +4,7 @@ import { useState, useRef, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Upload, Play, AlertTriangle, CheckCircle, FileText, Trash2, Image, Loader2, Bookmark } from "lucide-react";
+import { Upload, Play, AlertTriangle, CheckCircle, FileText, Trash2, Camera, Loader2, Bookmark } from "lucide-react";
 import { parseProblem, formatParsedSummary, formatMethod, type ParsedComponent, type ParsedProblem } from "@/lib/problem-parser";
 import {
   solveOhmsLaw, solveSeriesParallel, solveVoltageDivider,
@@ -20,7 +20,9 @@ import VerifiedSolution from "./VerifiedSolution";
 import StepDisplay from "./StepDisplay";
 import MatrixDisplay from "./MatrixDisplay";
 import { WORKFLOW_AVAILABILITY } from '@/lib/workflow-availability';
-import { addSaved } from '@/lib/saved-problems';
+import { useSaved } from '@/hooks/useSaved';
+import { useAccountId } from '@/hooks/useAuth';
+import { shrinkPhoto } from '@/lib/photo';
 import { useToast } from '@/components/ui/use-toast';
 import { errorMessage } from '@/lib/utils';
 import type { z } from 'zod';
@@ -68,6 +70,10 @@ const CircuitSagePanel = ({ onNavigateToTab, initialText }: CircuitSagePanelProp
   const [confirmed, setConfirmed] = useState<ParsedProblem | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { markSolveCompleted } = useFreeRun();
+  const accountId = useAccountId();
+  const { save, inAccount } = useSaved();
+  /** The AI's own summary of the last photo. It must not be sent along as notes for the next one. */
+  const photoSummary = useRef('');
 
   const imageInputRef = useRef<HTMLInputElement>(null);
 
@@ -81,9 +87,9 @@ const CircuitSagePanel = ({ onNavigateToTab, initialText }: CircuitSagePanelProp
     setParseSteps(formatParsedSummary(p));
   };
 
-  const handleSaveProblem = () => {
+  const handleSaveProblem = async () => {
     const text = problemText.trim();
-    const outcome = addSaved({
+    const outcome = await save({
       title: text.replace(/\s+/g, ' ').slice(0, 60) || 'Problem',
       description: '',
       category: 'DC',
@@ -94,48 +100,36 @@ const CircuitSagePanel = ({ onNavigateToTab, initialText }: CircuitSagePanelProp
       toast({ title: 'Problem not saved', description: outcome.reason, variant: 'destructive' });
       return;
     }
-    toast({ title: 'Problem saved', description: 'The text is in the Saved tab on this browser.' });
+    toast({ title: 'Problem saved', description: `The text is in the Saved tab ${inAccount ? 'of your account' : 'on this browser'}.` });
   };
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!WORKFLOW_AVAILABILITY.photo.enabled) { setError(WORKFLOW_AVAILABILITY.photo.reason); return; }
     const file = e.target.files?.[0];
+    e.target.value = ''; // so the same photo can be chosen again
     if (!file) return;
-
-    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) { setError('Upload a PNG, JPEG or WebP image up to 5 MB. PDF/DOCX recognition is unsupported; paste its text instead.'); return; }
-    // Convert to base64
-    const reader = new FileReader();
-    reader.onerror = () => { setError('Image could not be read.'); setIsExtracting(false); };
-    reader.onload = async () => {
-      const base64 = reader.result as string;
-      setUploadedImage(base64);
-      setIsExtracting(true);
-      setError("");
-      setResult(null);
-      setConfirmed(null);
-      setParsed(null);
-      setParseSteps([]);
-
-      try {
-        const data = await callApi<AIExtraction>('circuit-extract', { imageBase64: base64, textPrompt: problemText || undefined });
-
-        // Convert AI extraction to ParsedProblem format
-        const validated = ExtractionSchema.parse(data);
-        const aiParsed = convertAIToParsed(validated);
-        setParsed(aiParsed);
-        setParseSteps(formatParsedSummary(aiParsed));
-        
-        // Also set the problem text for reference
-        if (data.problemDescription) {
-          setProblemText(data.problemDescription);
-        }
-      } catch (err) {
-        setError(`Image extraction failed: ${errorMessage(err)}`);
-      } finally {
-        setIsExtracting(false);
-      }
-    };
-    reader.readAsDataURL(file);
+    setError('');
+    setResult(null);
+    setConfirmed(null);
+    setParsed(null);
+    setParseSteps([]);
+    setUploadedImage(null);
+    setIsExtracting(true);
+    try {
+      const imageBase64 = await shrinkPhoto(file);
+      setUploadedImage(imageBase64);
+      const notes = problemText === photoSummary.current ? '' : problemText.trim();
+      const validated = ExtractionSchema.parse(await callApi<AIExtraction>('circuit-extract', { imageBase64, textPrompt: notes || undefined }));
+      const draft = convertAIToParsed(validated);
+      setParsed(draft);
+      setParseSteps(formatParsedSummary(draft));
+      photoSummary.current = validated.problemDescription ?? '';
+      setProblemText(photoSummary.current);
+    } catch (err) {
+      setError(`The photo was not read. ${errorMessage(err)}`);
+    } finally {
+      setIsExtracting(false);
+    }
   };
 
   const convertAIToParsed = (aiData: AIExtraction): ParsedProblem => {
@@ -243,7 +237,7 @@ const CircuitSagePanel = ({ onNavigateToTab, initialText }: CircuitSagePanelProp
             aria-label="Problem text"
             value={problemText}
             onChange={(e) => { setProblemText(e.target.value); setParsed(null); setConfirmed(null); setResult(null); }}
-            placeholder={`Paste a circuit with values and node connections.\n\nExample:\nUse nodal analysis. 12V source between node 1 and ground, R1 = 1kΩ between node 1 and node 2, R2 = 2kΩ between node 2 and ground.\n\nMesh and AC phasors have their own tabs. Op-amps, diodes, and photos are refused here.`}
+            placeholder={`Paste a circuit with values and node connections.\n\nExample:\nUse nodal analysis. 12V source between node 1 and ground, R1 = 1kΩ between node 1 and node 2, R2 = 2kΩ between node 2 and ground.\n\nMesh and AC phasors have their own tabs. Op-amps and diodes are refused here.`}
             className="w-full h-36 rounded-md bg-muted/50 border border-border p-3 text-sm font-mono text-foreground placeholder:text-muted-foreground resize-y focus:outline-none focus:ring-1 focus:ring-primary"
           />
 
@@ -257,6 +251,12 @@ const CircuitSagePanel = ({ onNavigateToTab, initialText }: CircuitSagePanelProp
             <Button variant="ghost" size="sm" className="gap-1 text-xs" onClick={() => fileInputRef.current?.click()}>
               <Upload className="w-3.5 h-3.5" /> Upload .txt
             </Button>
+            {WORKFLOW_AVAILABILITY.photo.enabled && accountId && (
+              <Button variant="ghost" size="sm" className="gap-1 text-xs" disabled={isExtracting} onClick={() => imageInputRef.current?.click()}>
+                {isExtracting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Camera className="w-3.5 h-3.5" />} {isExtracting ? 'Reading photo…' : 'Read a photo'}
+              </Button>
+            )}
+            <input ref={imageInputRef} type="file" accept="image/png,image/jpeg,image/webp" aria-label="Circuit photo" className="hidden" onChange={handleImageUpload} />
             <input ref={fileInputRef} type="file" accept=".txt,.md,text/*" className="hidden" onChange={handleFileUpload} />
             {(problemText || uploadedImage) && (
               <Button variant="ghost" size="sm" className="gap-1 text-xs text-destructive" onClick={handleClear}>
@@ -265,6 +265,13 @@ const CircuitSagePanel = ({ onNavigateToTab, initialText }: CircuitSagePanelProp
             )}
           </div>
           <p role="status" className="text-xs text-muted-foreground">Paste the problem text or upload a .txt file, then confirm the extracted netlist before solving.</p>
+          {WORKFLOW_AVAILABILITY.photo.enabled && (
+            <p className="text-xs text-muted-foreground">
+              {accountId
+                ? 'Photos are sent to Cloudflare’s AI to be read. We do not keep them. Check every value: the AI makes mistakes.'
+                : <><a href="/login" className="text-primary hover:underline">Sign in</a> to read a circuit from a photo.</>}
+            </p>
+          )}
 
           {/* Quick Examples */}
           <div>

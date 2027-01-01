@@ -2,7 +2,7 @@ import { Zap } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useFreeRun } from "@/hooks/useFreeRun";
 import { TIERS, TierKey } from "@/lib/tier-config";
-import { AUTH_ENABLED } from "@/lib/feature-flags";
+import { AUTH_ENABLED, PAYMENTS_ENABLED } from "@/lib/feature-flags";
 
 const SolveCounter = () => {
   const { user, subscription, dailySolves } = useAuth();
@@ -13,6 +13,11 @@ const SolveCounter = () => {
 
   if (!tier) {
     if (!user) return null;
+    if (!PAYMENTS_ENABLED) return (
+      <span className="px-2 py-1 rounded-md bg-muted border border-border text-[10px] font-mono text-foreground">
+        {dailySolves} {dailySolves === 1 ? "solve" : "solves"} today
+      </span>
+    );
     return (
       <div className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-muted border border-border text-[10px] font-mono">
         <Zap className={`w-3 h-3 ${freeRunAvailable ? "text-success" : "text-muted-foreground"}`} aria-hidden="true" />

@@ -1,33 +1,10 @@
-import { z } from 'zod';
 import { formatQuantity } from './quantity';
+import { SAVED_LIMIT, SAVED_TEXT_MAX, SAVED_TITLE_MAX, savedSchema, type SavedDCComponent, type SavedProblem } from './saved-schema';
 
-/** Browser-local saved items. One validated module so every reader and writer agrees on the shape. */
+export { SAVED_LIMIT, SAVED_TEXT_MAX, SAVED_TITLE_MAX, type SavedDCComponent, type SavedProblem };
+
+/** Items saved in this browser. One validated module so every reader and writer agrees on the shape. */
 export const SAVED_STORAGE_KEY = 'circuit-solver-saved-problems';
-export const SAVED_TITLE_MAX = 100;
-export const SAVED_TEXT_MAX = 4000;
-export const SAVED_LIMIT = 200;
-
-const dcComponentSchema = z.object({
-  type: z.enum(['resistor', 'voltage_source', 'current_source']),
-  value: z.number().finite(),
-  nodeA: z.number().int().min(0),
-  nodeB: z.number().int().min(0),
-});
-export type SavedDCComponent = z.infer<typeof dcComponentSchema>;
-
-const savedSchema = z.object({
-  id: z.string().min(1),
-  title: z.string().trim().min(1).max(SAVED_TITLE_MAX),
-  description: z.string().max(SAVED_TEXT_MAX),
-  category: z.string().max(40).default('DC'),
-  /** note = free text only; dc = a DC Nodal netlist; text = Snap & Solve problem text. */
-  kind: z.enum(['note', 'dc', 'text']).default('note'),
-  savedAt: z.string(),
-  dcComponents: z.array(dcComponentSchema).min(1).max(100).optional(),
-  problemText: z.string().min(1).max(SAVED_TEXT_MAX).optional(),
-}).refine(p => p.kind !== 'dc' || !!p.dcComponents, 'A saved DC circuit needs its components')
-  .refine(p => p.kind !== 'text' || !!p.problemText, 'A saved text problem needs its text');
-export type SavedProblem = z.infer<typeof savedSchema>;
 
 const UNIT = { resistor: 'Ω', voltage_source: 'V', current_source: 'A' } as const;
 const PREFIX = { resistor: 'R', voltage_source: 'V', current_source: 'I' } as const;
@@ -94,22 +71,29 @@ export function writeSaved(list: SavedProblem[]): boolean {
 
 export type SaveOutcome = { ok: true; saved: SavedProblem } | { ok: false; reason: string };
 
-/** Validates and stores one new item at the top of the list. */
-export function addSaved(input: Omit<SavedProblem, 'id' | 'savedAt'>): SaveOutcome {
+export type NewSaved = Omit<SavedProblem, 'id' | 'savedAt'>;
+
+/** Validates one new item without storing it. */
+export function buildSaved(input: NewSaved): SaveOutcome {
   const candidate = { ...input, title: input.title.trim(), id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, savedAt: new Date().toISOString() };
   const parsed = savedSchema.safeParse(candidate);
-  if (!parsed.success) {
-    const issue = parsed.error.issues[0];
-    const field = issue.path[0];
-    if (field === 'title') return { ok: false, reason: `Give it a name of 1–${SAVED_TITLE_MAX} characters.` };
-    if (field === 'dcComponents') return { ok: false, reason: 'Every component needs a number for its value and whole-number nodes (0 or higher) before it can be saved.' };
-    if (field === 'description' || field === 'problemText') return { ok: false, reason: `Text must be 1–${SAVED_TEXT_MAX} characters.` };
-    return { ok: false, reason: issue.message };
-  }
+  if (parsed.success) return { ok: true, saved: parsed.data };
+  const issue = parsed.error.issues[0];
+  const field = issue.path[0];
+  if (field === 'title') return { ok: false, reason: `Give it a name of 1–${SAVED_TITLE_MAX} characters.` };
+  if (field === 'dcComponents') return { ok: false, reason: 'Every component needs a number for its value and whole-number nodes (0 or higher) before it can be saved.' };
+  if (field === 'description' || field === 'problemText') return { ok: false, reason: `Text must be 1–${SAVED_TEXT_MAX} characters.` };
+  return { ok: false, reason: issue.message };
+}
+
+/** Validates and stores one new item at the top of this browser's list. */
+export function addSaved(input: NewSaved): SaveOutcome {
+  const built = buildSaved(input);
+  if (built.ok === false) return built;
   const existing = readSaved();
   if (existing.length >= SAVED_LIMIT) return { ok: false, reason: `This browser already holds ${SAVED_LIMIT} saved items. Delete one first.` };
-  if (!writeSaved([parsed.data, ...existing])) return { ok: false, reason: 'Browser storage is full or blocked, so nothing was saved. Free some space or leave private browsing and try again.' };
-  return { ok: true, saved: parsed.data };
+  if (!writeSaved([built.saved, ...existing])) return { ok: false, reason: 'Browser storage is full or blocked, so nothing was saved. Free some space or leave private browsing and try again.' };
+  return built;
 }
 
 export const SAVED_BACKUP_FORMAT = 'circuit-sage-saved-backup';
@@ -121,30 +105,38 @@ export function exportSavedBackup(list: SavedProblem[] = readSaved()): string {
 
 export type ImportOutcome = { ok: true; added: number; skipped: number; invalid: number } | { ok: false; reason: string };
 
-/** Merge a backup file into this browser. Existing items (same id) are kept as they are. */
-export function importSavedBackup(text: string): ImportOutcome {
+/** Reads the valid items out of a backup file. */
+export function parseBackup(text: string): { ok: true; items: SavedProblem[]; invalid: number } | { ok: false; reason: string } {
   let data: unknown;
   try {
     data = JSON.parse(text);
   } catch {
     return { ok: false, reason: 'That file is not a Circuit Sage backup (it is not valid JSON).' };
   }
-  const items = Array.isArray(data) ? data
+  const entries = Array.isArray(data) ? data
     : data && typeof data === 'object' && Array.isArray((data as { items?: unknown }).items) ? (data as { items: unknown[] }).items
     : null;
-  if (!items) return { ok: false, reason: 'That file is not a Circuit Sage backup (no saved items found).' };
+  if (!entries) return { ok: false, reason: 'That file is not a Circuit Sage backup (no saved items found).' };
+  const items = entries.flatMap(entry => {
+    const parsed = savedSchema.safeParse(entry);
+    return parsed.success ? [parsed.data] : [];
+  });
+  return { ok: true, items, invalid: entries.length - items.length };
+}
+
+/** Merge a backup file into this browser. Existing items (same id) are kept as they are. */
+export function importSavedBackup(text: string): ImportOutcome {
+  const backup = parseBackup(text);
+  if (backup.ok === false) return backup;
   const existing = readSaved();
   const ids = new Set(existing.map(p => p.id));
   const added: SavedProblem[] = [];
-  let skipped = 0, invalid = 0;
-  for (const entry of items) {
-    const parsed = savedSchema.safeParse(entry);
-    if (!parsed.success) { invalid++; continue; }
-    if (ids.has(parsed.data.id)) { skipped++; continue; }
-    ids.add(parsed.data.id);
-    added.push(parsed.data);
+  for (const item of backup.items) {
+    if (ids.has(item.id)) continue;
+    ids.add(item.id);
+    added.push(item);
   }
   if (existing.length + added.length > SAVED_LIMIT) return { ok: false, reason: `Importing would exceed the limit of ${SAVED_LIMIT} saved items. Delete some first.` };
   if (added.length && !writeSaved([...added, ...existing])) return { ok: false, reason: 'Browser storage is full or blocked, so nothing was imported.' };
-  return { ok: true, added: added.length, skipped, invalid };
+  return { ok: true, added: added.length, skipped: backup.items.length - added.length, invalid: backup.invalid };
 }

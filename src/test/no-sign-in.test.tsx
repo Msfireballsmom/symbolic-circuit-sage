@@ -13,7 +13,7 @@ import { useFreeRun } from '@/hooks/useFreeRun';
 const request = vi.fn(async () => { throw new Error('no requests allowed'); });
 let root: Root | undefined;
 let container: HTMLDivElement | undefined;
-const forbidden = /sign ?in|log ?in|sign ?up|create account|upgrade|free run/i;
+const forbidden = /upgrade|free run|\block\b/i;
 const normalize = (text: string | null) => text?.replace(/\s+/g, ' ').trim() ?? '';
 
 beforeEach(() => {
@@ -30,13 +30,11 @@ async function renderAt(path: string) {
   await act(async () => { root?.render(<App />); });
 }
 
-function assertNoSignIn() {
+/** A guest may see an offer to sign in, but is never stopped by one. */
+function assertOpen() {
   expect(document.body.textContent).not.toMatch(forbidden);
   expect(document.querySelector('input[type="password"]')).toBeNull();
-  for (const element of document.querySelectorAll('a, button')) {
-    expect(element.getAttribute('href') ?? '').not.toMatch(/^\/(login|auth)(?:[/?#]|$)/);
-    expect(element.getAttribute('formaction') ?? '').not.toMatch(/^\/(login|auth)(?:[/?#]|$)/);
-  }
+  expect(document.querySelector('header a[href="/login"]')).toHaveTextContent('Sign in');
 }
 
 afterEach(async () => {
@@ -48,16 +46,16 @@ afterEach(async () => {
   vi.restoreAllMocks();
 });
 
-describe('sign-in disabled for real signed-out testing', () => {
-  it('keeps auth and payments disabled', () => {
-    expect(AUTH_ENABLED).toBe(false);
+describe('everything a guest needs works without an account', () => {
+  it('offers sign-in and keeps payments off', () => {
+    expect(AUTH_ENABLED).toBe(true);
     expect(PAYMENTS_ENABLED).toBe(false);
   });
 
-  it('renders the solver without account links or upgrade/meter text', async () => {
+  it('renders the solver without a gate or upgrade/meter text', async () => {
     await renderAt('/app');
     expect(document.body).toHaveTextContent('Circuit calculations within');
-    assertNoSignIn();
+    assertOpen();
     expect(request).not.toHaveBeenCalled();
   });
 
@@ -79,23 +77,21 @@ describe('sign-in disabled for real signed-out testing', () => {
     });
     expect(trigger).toHaveAttribute('aria-selected', 'true');
     expect(document.querySelector('[role="tabpanel"][data-state="active"]')).toHaveTextContent(content);
-    expect(document.body.textContent).not.toMatch(/\block\b/i);
-    assertNoSignIn();
+    assertOpen();
     expect(request).not.toHaveBeenCalled();
   });
 
-  it.each(['/login', '/auth'])('redirects %s to the main app', async path => {
+  it.each(['/login', '/auth'])('opens the sign-in page at %s', async path => {
     await renderAt(path);
-    expect(window.location.pathname).toBe('/app');
-    expect(document.body).toHaveTextContent('Circuit calculations within');
-    assertNoSignIn();
+    expect(window.location.pathname).toBe('/login');
+    expect(document.querySelector('input[type="password"]')).not.toBeNull();
     expect(request).not.toHaveBeenCalled();
   });
 
   it('hides the pricing page and never starts checkout', async () => {
     await renderAt('/pricing');
     expect(window.location.pathname).toBe('/');
-    expect(document.body.textContent).not.toMatch(/choose your plan|not on sale yet|get started|manage subscription|sign ?in/i);
+    expect(document.body.textContent).not.toMatch(/choose your plan|not on sale yet|get started|manage subscription/i);
     expect(document.body.textContent).not.toMatch(/\$6\.99|\$11\.99|\$39\.99/);
     expect(request).not.toHaveBeenCalled();
   });

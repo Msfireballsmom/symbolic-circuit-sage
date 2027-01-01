@@ -1,8 +1,28 @@
 {
-  // Static site on Cloudflare Workers: npm run build, then npx wrangler@4 deploy
+  // The site and its API on Cloudflare's free plan: npm run build, then npx wrangler deploy
   "name": "circuit-sage",
+  "main": "worker/index.ts",
   "compatibility_date": "2026-12-27",
+  "compatibility_flags": ["nodejs_compat"],
   "workers_dev": false,
+  "preview_urls": false,
   "routes": [{ "pattern": "circuitsage.autodration.com", "custom_domain": true }],
-  "assets": { "directory": "./dist", "not_found_handling": "single-page-application" }
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "ai": { "binding": "AI" },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "circuit-sage", "database_id": "2c79acf2-005e-4278-b958-7e5afa6c6c6b", "migrations_dir": "migrations" }
+  ],
+  "durable_objects": { "bindings": [{ "name": "API", "class_name": "CircuitSageApi" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["CircuitSageApi"] }],
+  "vars": {
+    // Checkout stays off unless this is "true" and the Stripe key is set as a secret.
+    "CHECKOUT_ENABLED": "false",
+    "SITE_URL": "https://circuitsage.autodration.com",
+    "ALLOWED_PRICE_IDS": ""
+  }
+  // Secrets, set with "npx wrangler secret put": FINGERPRINT_KEY. Later, STRIPE_SECRET_KEY.
 }

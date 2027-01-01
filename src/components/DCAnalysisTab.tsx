@@ -1,4 +1,5 @@
 import { useCountSolve } from "@/hooks/useFreeRun";
+import { useSaved } from "@/hooks/useSaved";
 import { errorMessage } from '@/lib/utils';
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -13,7 +14,7 @@ import NetlistSketch from "./NetlistSketch";
 import { Plus, Trash2, Play, Zap, Bookmark } from "lucide-react";
 import { formatEngineering, parseField } from "@/lib/quantity";
 import PreviousReport from "./PreviousReport";
-import { addSaved, componentName, componentWarnings, describeDCComponents, SAVED_TITLE_MAX, withComponentNames, type SavedDCComponent } from "@/lib/saved-problems";
+import { componentName, componentWarnings, describeDCComponents, SAVED_TITLE_MAX, withComponentNames, type SavedDCComponent } from "@/lib/saved-problems";
 import { useToast } from "@/components/ui/use-toast";
 
 type EditableComponent = DCComponent & { id: string; valueText: string; nodeAText: string; nodeBText: string };
@@ -46,6 +47,7 @@ const TYPE_NAME = { resistor: 'R', voltage_source: 'V', current_source: 'I' } as
 
 const DCAnalysisTab = ({ initialComponents }: { initialComponents?: SavedDCComponent[] }) => {
   const { toast } = useToast();
+  const { save, inAccount } = useSaved();
   const [components, setComponents] = useState<EditableComponent[]>(() => (initialComponents?.length ? initialComponents : DEFAULT_CIRCUIT).map(withRowId));
   const [saveName, setSaveName] = useState('');
   const [result, setResult] = useState<DCResult | null>(null);
@@ -80,7 +82,7 @@ const DCAnalysisTab = ({ initialComponents }: { initialComponents?: SavedDCCompo
     }));
   };
 
-  const saveCircuit = () => {
+  const saveCircuit = async () => {
     let rows: DCComponent[];
     try {
       rows = parseRows(components);
@@ -88,7 +90,7 @@ const DCAnalysisTab = ({ initialComponents }: { initialComponents?: SavedDCCompo
       toast({ title: 'Circuit not saved', description: e instanceof Error ? e.message : 'Check the component values.', variant: 'destructive' });
       return;
     }
-    const outcome = addSaved({
+    const outcome = await save({
       title: saveName.trim() || `DC circuit, ${components.length} components`,
       description: '',
       category: 'DC',
@@ -100,7 +102,7 @@ const DCAnalysisTab = ({ initialComponents }: { initialComponents?: SavedDCCompo
       return;
     }
     setSaveName('');
-    toast({ title: 'Circuit saved', description: `“${outcome.saved.title}” is in the Saved tab on this browser.` });
+    toast({ title: 'Circuit saved', description: `“${outcome.saved.title}” is in the Saved tab ${inAccount ? 'of your account' : 'on this browser'}.` });
   };
 
   const solve = () => {
