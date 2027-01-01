@@ -6,17 +6,6 @@ import { formatEngineering, parseField, parseQuantity, signedTerm } from '@/lib/
 import { solveRLC } from '@/lib/circuit-solver';
 import { exportSavedBackup, importSavedBackup, readSaved, writeSaved, SAVED_STORAGE_KEY } from '@/lib/saved-problems';
 
-vi.mock('@/integrations/supabase/client', () => ({
-  supabase: {
-    auth: {
-      getSession: vi.fn().mockResolvedValue({ data: { session: null }, error: null }),
-      onAuthStateChange: vi.fn(() => ({ data: { subscription: { unsubscribe() {} } } })),
-    },
-    from: vi.fn(),
-    rpc: vi.fn(),
-    functions: { invoke: vi.fn() },
-  },
-}));
 
 beforeEach(() => window.history.pushState({}, '', '/app'));
 

@@ -4,7 +4,7 @@
 - RLC verification separates physical KCL/KVL/continuity residuals from finite-time settling; reject physical failures and withhold Verified status when endpoint residuals fail.
 - RLC automatic horizons live in a pure settling module and must pass the unchanged solver audit; physically valid short runs show only waveforms/residuals with an audited extension action.
 - Parallel voltage-step RLC is rejected until the source connection is explicitly modeled, because the previous finite-current assumption contradicted ideal-source physics.
-- Run the entire automated suite after changes; production compilation is managed by the Lovable harness, and its latest build log must be checked before completion.
+- Run the entire automated suite after changes; then run `npm run build` and check its output before deploying.
 - Verify canonical DC with a separately implemented branch tableau, then KCL and power residuals; independent formulations catch stamping errors without trusting solver labels.
 - Confirmed extraction is the only Snap solve path; missing fields and unsupported methods/components block the whole answer rather than dropping parts.
 - The pure answer guard precedes certified presentation and completion metering: source-less operating-point questions are refused without blocking initial-conditioned transient questions or guessing resistance terminals.

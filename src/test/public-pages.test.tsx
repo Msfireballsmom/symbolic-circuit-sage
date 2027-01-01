@@ -4,13 +4,6 @@ import { createRoot } from 'react-dom/client';
 import { describe, expect, it, vi } from 'vitest';
 import App from '@/App';
 
-vi.mock('@/integrations/supabase/client', () => ({ supabase: {
-  auth: {
-    getSession: vi.fn().mockResolvedValue({ data: { session: null } }),
-    onAuthStateChange: vi.fn(() => ({ data: { subscription: { unsubscribe() {} } } })),
-  },
-  from: vi.fn(), rpc: vi.fn(), functions: { invoke: vi.fn() },
-} }));
 
 describe('Public launch pages', () => {
   it.each([

@@ -4,33 +4,22 @@ import { createRoot, Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '@/App';
 import { AUTH_ENABLED, PAYMENTS_ENABLED } from '@/lib/feature-flags';
-import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useFreeRun } from '@/hooks/useFreeRun';
 
-vi.mock('@/integrations/supabase/client', () => ({
-  supabase: {
-    auth: {
-      getSession: vi.fn().mockResolvedValue({ data: { session: null } }),
-      onAuthStateChange: vi.fn(() => ({ data: { subscription: { unsubscribe() {} } } })),
-    },
-    from: vi.fn(),
-    rpc: vi.fn(),
-    functions: { invoke: vi.fn() },
-  },
-}));
 
 // Testing Library's DOM peer is absent; use the installed React DOM tools
 // without changing dependencies or replacing any real tab components.
+const request = vi.fn(async () => { throw new Error('no requests allowed'); });
 let root: Root | undefined;
 let container: HTMLDivElement | undefined;
 const forbidden = /sign ?in|log ?in|sign ?up|create account|upgrade|free run/i;
 const normalize = (text: string | null) => text?.replace(/\s+/g, ' ').trim() ?? '';
 
 beforeEach(() => {
-  vi.mocked(supabase.auth.getSession).mockResolvedValue({ data: { session: null }, error: null });
-  vi.mocked(supabase.auth.onAuthStateChange).mockReturnValue({ data: { subscription: { unsubscribe() {} } } } as ReturnType<typeof supabase.auth.onAuthStateChange>);
-  vi.clearAllMocks();
+  // Any request at all fails the test that made it.
+  request.mockClear();
+  vi.stubGlobal('fetch', request);
 });
 
 async function renderAt(path: string) {
@@ -69,7 +58,7 @@ describe('sign-in disabled for real signed-out testing', () => {
     await renderAt('/app');
     expect(document.body).toHaveTextContent('Circuit calculations within');
     assertNoSignIn();
-    expect(supabase.rpc).not.toHaveBeenCalled();
+    expect(request).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -92,7 +81,7 @@ describe('sign-in disabled for real signed-out testing', () => {
     expect(document.querySelector('[role="tabpanel"][data-state="active"]')).toHaveTextContent(content);
     expect(document.body.textContent).not.toMatch(/\block\b/i);
     assertNoSignIn();
-    expect(supabase.rpc).not.toHaveBeenCalled();
+    expect(request).not.toHaveBeenCalled();
   });
 
   it.each(['/login', '/auth'])('redirects %s to the main app', async path => {
@@ -100,7 +89,7 @@ describe('sign-in disabled for real signed-out testing', () => {
     expect(window.location.pathname).toBe('/app');
     expect(document.body).toHaveTextContent('Circuit calculations within');
     assertNoSignIn();
-    expect(supabase.rpc).not.toHaveBeenCalled();
+    expect(request).not.toHaveBeenCalled();
   });
 
   it('hides the pricing page and never starts checkout', async () => {
@@ -108,8 +97,7 @@ describe('sign-in disabled for real signed-out testing', () => {
     expect(window.location.pathname).toBe('/');
     expect(document.body.textContent).not.toMatch(/choose your plan|not on sale yet|get started|manage subscription|sign ?in/i);
     expect(document.body.textContent).not.toMatch(/\$6\.99|\$11\.99|\$39\.99/);
-    expect(supabase.functions.invoke).not.toHaveBeenCalled();
-    expect(supabase.rpc).not.toHaveBeenCalled();
+    expect(request).not.toHaveBeenCalled();
   });
 
   it('does not record a free run or invoke the daily counter when signed out', async () => {
@@ -132,7 +120,6 @@ describe('sign-in disabled for real signed-out testing', () => {
     await act(async () => { button.click(); });
     expect(button).toHaveTextContent('true / false');
     expect(storageWrite).not.toHaveBeenCalled();
-    expect(supabase.rpc).not.toHaveBeenCalled();
-    expect(supabase.from).not.toHaveBeenCalled();
+    expect(request).not.toHaveBeenCalled();
   });
 });

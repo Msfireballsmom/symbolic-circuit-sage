@@ -2,7 +2,7 @@ import { errorMessage } from '@/lib/utils';
 // AI-Generated Novel Problem Test Runner
 // Generates fresh circuit problems via AI, solves with deterministic engine, verifies with physics
 
-import { supabase } from "@/integrations/supabase/client";
+import { callApi } from "@/lib/api";
 import {
   solveOhmsLaw, solveSeriesParallel, solveVoltageDivider,
   solveCurrentDivider, solveThevenin, solvePower, solveDC,
@@ -73,12 +73,7 @@ interface AIProblem {
 }
 
 async function fetchAIProblem(category: string): Promise<AIProblem> {
-  const { data, error } = await supabase.functions.invoke('generate-test-problems', {
-    body: { category },
-  });
-  if (error) throw new Error(`Failed to generate problem: ${error.message}`);
-  if (data?.error) throw new Error(data.error);
-  return data;
+  return callApi<AIProblem>('generate-test-problems', { category });
 }
 
 function solveProblem(problem: AIProblem): { results: { label: string; value: number }[]; steps: string[]; verified: boolean; verificationMethod: string } {

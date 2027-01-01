@@ -5,7 +5,6 @@ import { describe, expect, it, vi } from 'vitest';
 import CircuitSagePanel from '@/components/CircuitSagePanel';
 
 vi.mock('@/hooks/useFreeRun', () => ({ useFreeRun: () => ({ markSolveCompleted: vi.fn() }) }));
-vi.mock('@/integrations/supabase/client', () => ({ supabase: { functions: { invoke: vi.fn() } } }));
 
 async function confirmProblem(container: HTMLDivElement, text: string) {
   const textarea = container.querySelector('textarea');

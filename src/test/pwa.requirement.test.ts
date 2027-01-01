@@ -52,7 +52,7 @@ describe("Circuit Sage can be installed as an app", () => {
 describe("The offline app shell stays out of development and previews", () => {
   const allowedOptions = {
     production: true,
-    hostname: "circuits.example.com",
+    hostname: "circuitsage.autodration.com",
     framed: false,
     search: "",
   };
@@ -67,7 +67,7 @@ describe("The offline app shell stays out of development and previews", () => {
     ).toBe(false);
   });
 
-  it("A built Lovable preview never registers the offline shell", () => {
+  it("A copy of the build on any other address never registers the offline shell", () => {
     expect(
       isServiceWorkerContextAllowed({
         ...allowedOptions,

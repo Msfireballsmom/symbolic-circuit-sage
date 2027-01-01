@@ -1,7 +1,7 @@
 import { errorMessage } from "@/lib/utils";
 import { useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
-import { supabase } from "@/integrations/supabase/client";
+import { callApi } from "@/lib/api";
 import { TIERS, TierKey } from "@/lib/tier-config";
 import { Check, X, Crown, ArrowLeft, Sparkles, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -27,13 +27,13 @@ const tierIcons: Record<TierKey, React.ReactNode> = {
 };
 
 const PricingPage = () => {
-  const { user, session, subscription, isTestMode } = useAuth();
+  const { user, subscription, isTestMode } = useAuth();
   const navigate = useNavigate();
   const [loadingTier, setLoadingTier] = useState<TierKey | null>(null);
 
   const handleCheckout = async (tier: TierKey) => {
     if (!PAYMENTS_ENABLED || !AUTH_ENABLED) return;
-    if (!user || !session?.access_token || isTestMode) {
+    if (!user || isTestMode) {
       toast({
         title: "Sign in required",
         description: isTestMode
@@ -49,10 +49,7 @@ const PricingPage = () => {
     }
     setLoadingTier(tier);
     try {
-      const { data, error } = await supabase.functions.invoke("create-checkout", {
-        body: { priceId: TIERS[tier].price_id },
-      });
-      if (error) throw error;
+      const data = await callApi<{ url?: string }>("create-checkout", { priceId: TIERS[tier].price_id });
       if (data?.url) {
         window.open(data.url, "_blank");
       }
@@ -65,7 +62,7 @@ const PricingPage = () => {
 
   const handleManage = async () => {
     if (!PAYMENTS_ENABLED || !AUTH_ENABLED) return;
-    if (!session?.access_token || isTestMode) {
+    if (!user || isTestMode) {
       toast({
         title: "Sign in required",
         description: isTestMode
@@ -77,8 +74,7 @@ const PricingPage = () => {
     }
 
     try {
-      const { data, error } = await supabase.functions.invoke("customer-portal");
-      if (error) throw error;
+      const data = await callApi<{ url?: string }>("customer-portal");
       if (data?.url) window.open(data.url, "_blank");
     } catch (err) {
       toast({ title: "Error", description: errorMessage(err), variant: "destructive" });

@@ -1,10 +1,7 @@
-const PREVIEW_DOMAINS = ["lovable.app", "gpt-eng.com", "gptengineer.run"];
-const PREVIEW_LABEL = /^(?:id-preview|preview)(?:-[a-z0-9]+)?--.+$/;
-const DEV_PROJECT_LABEL = /^project--.+-dev$/;
+import { PUBLIC_SITE_ORIGIN } from "./site-config";
 
-function isDomainOrSubdomain(hostname: string, domain: string): boolean {
-  return hostname === domain || hostname.endsWith(`.${domain}`);
-}
+/** Only the public site and a local production build may install the offline shell. */
+const ALLOWED_HOSTS = [new URL(PUBLIC_SITE_ORIGIN).hostname, "localhost", "127.0.0.1"];
 
 export function isServiceWorkerContextAllowed(options: {
   production: boolean;
@@ -16,26 +13,7 @@ export function isServiceWorkerContextAllowed(options: {
 
   const hostname = options.hostname.toLowerCase();
   if (new URLSearchParams(options.search).get("sw") === "off") return false;
-  if (
-    isDomainOrSubdomain(hostname, "lovableproject.com") ||
-    isDomainOrSubdomain(hostname, "lovableproject-dev.com") ||
-    isDomainOrSubdomain(hostname, "beta.lovable.dev")
-  ) {
-    return false;
-  }
-
-  const firstLabel = hostname.split(".")[0];
-  const isPreviewDomain = PREVIEW_DOMAINS.some((domain) =>
-    hostname.endsWith(`.${domain}`),
-  );
-  if (
-    isPreviewDomain &&
-    (PREVIEW_LABEL.test(firstLabel) || DEV_PROJECT_LABEL.test(firstLabel))
-  ) {
-    return false;
-  }
-
-  return true;
+  return ALLOWED_HOSTS.includes(hostname);
 }
 
 async function unregisterAppWorker(): Promise<void> {

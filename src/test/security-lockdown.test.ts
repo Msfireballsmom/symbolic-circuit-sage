@@ -20,6 +20,10 @@ describe("Security lockdown", () => {
     const html = read("index.html");
     expect(html).toContain("Content-Security-Policy");
     expect(html).toContain("nosniff");
+    for (const source of [headers, html, SECURITY_HEADERS["Content-Security-Policy"]]) {
+      expect(source).toContain("connect-src 'self';");
+      expect(source).not.toMatch(/supabase|lovable/i);
+    }
   });
 
   it("rejects oversized problem text and prototype-pollution objects", () => {

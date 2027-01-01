@@ -4,17 +4,6 @@ import App from '@/App';
 import { SAVED_STORAGE_KEY } from '@/lib/saved-problems';
 import { activePanel, button, click, field, mount, openTab, text, type, unmountAll } from './helpers/dom';
 
-vi.mock('@/integrations/supabase/client', () => ({
-  supabase: {
-    auth: {
-      getSession: vi.fn().mockResolvedValue({ data: { session: null }, error: null }),
-      onAuthStateChange: vi.fn(() => ({ data: { subscription: { unsubscribe() {} } } })),
-    },
-    from: vi.fn(),
-    rpc: vi.fn(),
-    functions: { invoke: vi.fn() },
-  },
-}));
 
 const stored = () => JSON.parse(localStorage.getItem(SAVED_STORAGE_KEY) ?? '[]');
 

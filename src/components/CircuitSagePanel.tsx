@@ -14,7 +14,7 @@ import {
 } from "@/lib/circuit-solver";
 import { solveMesh, MeshComponent, MeshResult } from "@/lib/mesh-solver";
 import { solveOpAmp, solveDiode, solveWithDependentSources, DepSourceResult } from "@/lib/advanced-solvers";
-import { supabase } from "@/integrations/supabase/client";
+import { callApi } from "@/lib/api";
 import { useFreeRun } from "@/hooks/useFreeRun";
 import VerifiedSolution from "./VerifiedSolution";
 import StepDisplay from "./StepDisplay";
@@ -117,12 +117,7 @@ const CircuitSagePanel = ({ onNavigateToTab, initialText }: CircuitSagePanelProp
       setParseSteps([]);
 
       try {
-        const { data, error: fnError } = await supabase.functions.invoke('circuit-extract', {
-          body: { imageBase64: base64, textPrompt: problemText || undefined },
-        });
-
-        if (fnError) throw new Error(fnError.message);
-        if (data?.error) throw new Error(data.error);
+        const data = await callApi<AIExtraction>('circuit-extract', { imageBase64: base64, textPrompt: problemText || undefined });
 
         // Convert AI extraction to ParsedProblem format
         const validated = ExtractionSchema.parse(data);

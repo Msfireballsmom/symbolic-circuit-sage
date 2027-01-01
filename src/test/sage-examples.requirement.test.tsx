@@ -6,7 +6,6 @@ import CircuitSagePanel from '@/components/CircuitSagePanel';
 import { runSage } from './real-problems/pipeline';
 
 vi.mock('@/hooks/useFreeRun', () => ({ useFreeRun: () => ({ markSolveCompleted: vi.fn() }) }));
-vi.mock('@/integrations/supabase/client', () => ({ supabase: { functions: { invoke: vi.fn() } } }));
 
 describe('Every Snap & Solve example shows a verified answer after confirmation', () => {
   it('A student can parse and confirm every listed example and see its verified answer', async () => {

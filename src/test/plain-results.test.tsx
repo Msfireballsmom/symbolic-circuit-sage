@@ -8,7 +8,6 @@ import { firstOrderEquation, solveDC, solveTransient } from '@/lib/circuit-solve
 import { componentWarnings, withComponentNames, type SavedDCComponent } from '@/lib/saved-problems';
 import { solveVerifiedTransient } from '@/lib/verified-transient';
 
-vi.mock('@/integrations/supabase/client', () => ({ supabase: {} }));
 vi.mock('@/components/ResultGraph', () => ({ NodeVoltageGraph: () => null, TimeResponseGraph: () => null }));
 afterEach(cleanup);
 
